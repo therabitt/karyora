@@ -1087,7 +1087,10 @@ export function AlanMenkenShowcase({
   const shouldDelayCurrentSliceEntrance = isSliceLayoutChange;
 
   return (
-    <div className="relative flex h-[100dvh] min-h-[100svh] w-full flex-col overflow-hidden bg-paper text-ink">
+    <div
+      data-lenis-prevent
+      className="relative flex h-[100dvh] min-h-[100svh] w-full flex-col overflow-hidden bg-paper text-ink"
+    >
       <header className="relative z-[101] flex h-16 shrink-0 items-center justify-between px-4 sm:h-[72px] sm:px-8 lg:px-12">
         <div className="w-11 sm:w-12" aria-hidden="true" />
 

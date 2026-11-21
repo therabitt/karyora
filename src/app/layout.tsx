@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Caveat, Cormorant_Garamond, DM_Sans, Satisfy } from "next/font/google";
+import { SmoothScrollProvider } from "@/components/layout/SmoothScrollProvider";
 import "./globals.css";
 
 const satisfy = Satisfy({
@@ -50,6 +51,7 @@ export default function RootLayout({
       className={satisfy.variable + " " + caveat.variable + " " + cormorantGaramond.variable + " " + dmSans.variable + " h-full antialiased"}
     >
       <body className="min-h-full flex flex-col font-sans bg-paper text-ink selection:bg-accent-soft selection:text-ink">
+        <SmoothScrollProvider />
         {children}
       </body>
     </html>

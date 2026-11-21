@@ -674,7 +674,10 @@ export function SalonCameraRoom({
   const hintedMode = resolvedMode.type;
 
   return (
-    <div className="camera-room relative h-[100dvh] min-h-[100svh] w-full overflow-hidden bg-paper text-ink">
+    <div
+      data-lenis-prevent
+      className="camera-room relative h-[100dvh] min-h-[100svh] w-full overflow-hidden bg-paper text-ink"
+    >
       <header className="pointer-events-none absolute left-0 right-0 top-0 z-[101] flex h-16 items-center justify-between px-4 sm:h-[72px] sm:px-8 lg:px-12">
         <div className="pointer-events-auto z-[104] flex items-center">
           {resolvedMode.type === "focus" ? (

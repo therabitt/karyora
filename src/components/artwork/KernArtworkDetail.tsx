@@ -698,6 +698,7 @@ export function KernArtworkDetail({
 
       {/* Main Exhibition Shell with horizontal overflow clipped to protect mobile/desktop */}
       <div
+        data-lenis-prevent
         onWheel={handleWheel}
         className="relative w-full min-h-screen lg:h-screen lg:max-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
       >
