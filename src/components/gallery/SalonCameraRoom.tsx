@@ -767,7 +767,7 @@ export function SalonCameraRoom({
 
         <h1
           className={
-            "pointer-events-auto absolute left-1/2 top-1/2 z-[103] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-brand text-[26px] leading-none tracking-tight transition-colors sm:text-3xl lg:text-[40px] " +
+            "pointer-events-auto absolute left-1/2 top-1/2 z-[103] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-brand text-[26px] leading-none tracking-tight transition-colors duration-200 sm:text-3xl lg:text-[40px] " +
             (isMenuOpen ? "text-paper" : "text-ink")
           }
         >

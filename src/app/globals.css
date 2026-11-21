@@ -36,6 +36,12 @@
   --font-sans: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* Compatibility alias: legacy font-serif utilities must not reintroduce a serif font. */
   --font-serif: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Global Animation & Transition Tokens (Homogenized with Ribbon reference) */
+  --ease-layout: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-shadow: cubic-bezier(0.2, 0.78, 0.22, 1);
+  --ease-spring: cubic-bezier(0.18, 1.15, 0.32, 1.0);
+  --ease-reveal: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* Satisfy is a single-weight script; avoid synthetic bold/italic for the brand and artwork titles. */
@@ -73,6 +79,36 @@
   --color-warning: #8A5A12;
   --color-danger: #B42318;
   --color-info: #355C7D;
+
+  /* Global Animation & Transition Tokens */
+  --ease-layout: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-shadow: cubic-bezier(0.2, 0.78, 0.22, 1);
+  --ease-spring: cubic-bezier(0.18, 1.15, 0.32, 1.0);
+  --ease-reveal: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  --dur-micro: 160ms;
+  --dur-quick: 260ms;
+  --dur-short: 340ms;
+  --dur-medium: 520ms;
+  --dur-long: 760ms;
+  --dur-settle: 980ms;
+  --dur-focus: 1100ms;
+}
+
+/* Subtle, dignified entrance for editorial narrative pages (Commission, Contact, Terms, etc.) */
+@keyframes page-content-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-content-enter {
+  animation: page-content-enter var(--dur-medium) var(--ease-layout) both;
 }
 
 body {
@@ -228,7 +264,8 @@ body {
   .artwork-exit-layer,
   .artwork-caption-title-enter,
   .artwork-caption-description-enter,
-  .artwork-caption-meta-enter {
+  .artwork-caption-meta-enter,
+  .page-content-enter {
     animation: none;
     transform: none;
     opacity: 1;
@@ -648,7 +685,7 @@ body {
   color: var(--color-text-muted);
   backdrop-filter: blur(6px);
   pointer-events: none;
-  transition: opacity 500ms ease;
+  transition: opacity var(--dur-medium) var(--ease-layout);
 }
 
 .camera-hint[data-hidden="true"] {

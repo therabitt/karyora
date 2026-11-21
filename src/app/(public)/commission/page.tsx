@@ -47,7 +47,7 @@ export default async function CommissionPage({ searchParams }: CommissionPagePro
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <EditorialPageHeader />
-      <main className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-16 pt-5 sm:px-8 sm:pb-20 lg:px-14">
+      <main className="page-content-enter mx-auto flex w-full max-w-[1500px] flex-1 flex-col px-5 pb-16 pt-5 sm:px-8 sm:pb-20 lg:px-14">
         <section aria-labelledby="commission-title" className="mx-auto w-full max-w-6xl">
           <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-b border-border pb-5">
             <h1 id="commission-title" className="text-3xl leading-tight tracking-[-0.045em] sm:text-4xl lg:text-5xl">

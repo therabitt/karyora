@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   return (
-    <div className="w-full max-w-md">
+    <div className="page-content-enter w-full max-w-md">
       <Card>
         <CardHeader className="space-y-2 text-center">
           <span className="text-xs uppercase tracking-widest text-text-muted font-semibold">

@@ -605,12 +605,12 @@ export function KernArtworkDetail({
       return {
         opacity: 0,
         transform: "translateY(4px)",
-        transition: "opacity 160ms ease, transform 160ms ease",
+        transition: "opacity 160ms cubic-bezier(0.4, 0, 0.2, 1), transform 160ms cubic-bezier(0.4, 0, 0.2, 1)",
       };
     }
     if (animPhase === "throwing-in") {
       return {
-        animation: "kern-meta-reveal 320ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 80ms forwards",
+        animation: "kern-meta-reveal 340ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards",
       };
     }
     return {
@@ -751,7 +751,7 @@ export function KernArtworkDetail({
                   border: "1px solid rgba(0,0,0,0.08)",
                   boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
                   animation: getLayer1Animation(),
-                  transition: animPhase === "idle" ? "background-color 500ms ease" : "none",
+                  transition: animPhase === "idle" ? "background-color 340ms cubic-bezier(0.4, 0, 0.2, 1)" : "none",
                 }}
               />
 
@@ -797,7 +797,7 @@ export function KernArtworkDetail({
                   shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)]
                   group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)]
                   group-hover:scale-[1.012]
-                  transition-shadow,transform duration-350 ease-out
+                  transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.78,0.22,1)]
                 `}
                 style={{
                   zIndex: 2,
@@ -1019,7 +1019,7 @@ export function KernArtworkDetail({
                       triggerCardThrow(artwork, idx, dir);
                     }}
                     aria-label={`Select № ${num}: ${artwork.title}`}
-                    className={`group shrink-0 relative flex items-center gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xs transition-all duration-200 border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                    className={`group shrink-0 relative flex items-center gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xs transition-all duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
                       isNavDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                     } ${
                       isSelected
@@ -1042,7 +1042,7 @@ export function KernArtworkDetail({
                           decoding="async"
                           alt=""
                           onError={() => handleImageError(artwork.id)}
-                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.08]"
+                          className="w-full h-full object-cover transition-transform duration-[260ms] ease-[cubic-bezier(0.2,0.78,0.22,1)] group-hover:scale-[1.08]"
                         />
                       ) : (
                         <span className="w-2 h-2 rounded-full bg-accent/60" />

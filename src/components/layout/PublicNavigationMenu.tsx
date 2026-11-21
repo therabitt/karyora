@@ -128,7 +128,7 @@ export function PublicNavigationMenu({
             closeMenu();
             triggerRef.current?.focus();
           }}
-          className={"absolute inset-0 h-full w-full bg-[#121110]/45 backdrop-saturate-50 transition-opacity duration-300 motion-reduce:transition-none " + (
+          className={"absolute inset-0 h-full w-full bg-[#121110]/45 backdrop-saturate-50 transition-opacity duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none " + (
             isOpen ? "opacity-100" : "opacity-0"
           )}
         />
@@ -183,7 +183,7 @@ export function PublicNavigationMenu({
                   tabIndex={isOpen ? 0 : -1}
                   onClick={closeMenu}
                   aria-current={active ? "page" : undefined}
-                  className={"whitespace-nowrap font-handwritten text-[27px] leading-none transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent sm:text-3xl lg:text-[40px] " + linkColor}
+                  className={"whitespace-nowrap font-handwritten text-[27px] leading-none transition-colors duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent sm:text-3xl lg:text-[40px] " + linkColor}
                 >
                   {item.label}
                 </Link>
