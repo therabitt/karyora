@@ -464,7 +464,7 @@ export function KernArtworkDetail({
   // Safety fallback in case browser tab is backgrounded and animation events are throttled
   useEffect(() => {
     if (animPhase === "idle") return;
-    const maxSafetyDuration = reducedMotion ? 350 : 750;
+    const maxSafetyDuration = reducedMotion ? 350 : 1250;
     const timer = setTimeout(() => {
       if (animPhase === "throwing-out") {
         if (pendingArtworkRef.current) {
@@ -496,7 +496,7 @@ export function KernArtworkDetail({
         if (e.deltaY > 0 || e.deltaX > 0) handleNext();
         else handlePrev();
         wheelCooldownRef.current = true;
-        setTimeout(() => { wheelCooldownRef.current = false; }, 550);
+        setTimeout(() => { wheelCooldownRef.current = false; }, 850);
       }
     },
     [handleNext, handlePrev, isLightboxOpen, isNavDisabled]
@@ -538,57 +538,57 @@ export function KernArtworkDetail({
 
   const getLayer1Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 180ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 220ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease forwards";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease forwards";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-rear-fwd 270ms cubic-bezier(0.4, 0, 1, 1) 0ms forwards"
-        : "throw-out-rear-bwd 270ms cubic-bezier(0.4, 0, 1, 1) 0ms forwards";
+        ? "throw-out-rear-fwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms forwards"
+        : "throw-out-rear-bwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms forwards";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-rear-fwd 360ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 0ms forwards"
-        : "throw-in-rear-bwd 360ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 0ms forwards";
+        ? "throw-in-rear-fwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards"
+        : "throw-in-rear-bwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards";
     }
     return "none";
   };
 
   const getLayer2Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 180ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 220ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease forwards";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease forwards";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-mid-fwd 290ms cubic-bezier(0.4, 0, 1, 1) 35ms forwards"
-        : "throw-out-mid-bwd 290ms cubic-bezier(0.4, 0, 1, 1) 35ms forwards";
+        ? "throw-out-mid-fwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms forwards"
+        : "throw-out-mid-bwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms forwards";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-mid-fwd 380ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 45ms forwards"
-        : "throw-in-mid-bwd 380ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 45ms forwards";
+        ? "throw-in-mid-fwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms forwards"
+        : "throw-in-mid-bwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms forwards";
     }
     return "none";
   };
 
   const getLayer3Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 200ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 240ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 240ms ease forwards";
+      if (animPhase === "throwing-in") return "throw-fade-in 280ms ease forwards";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-front-fwd 310ms cubic-bezier(0.4, 0, 1, 1) 75ms forwards"
-        : "throw-out-front-bwd 310ms cubic-bezier(0.4, 0, 1, 1) 75ms forwards";
+        ? "throw-out-front-fwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards"
+        : "throw-out-front-bwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-front-fwd 400ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 90ms forwards"
-        : "throw-in-front-bwd 400ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 90ms forwards";
+        ? "throw-in-front-fwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards"
+        : "throw-in-front-bwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards";
     }
     return "none";
   };
@@ -598,19 +598,19 @@ export function KernArtworkDetail({
     if (reducedMotion) {
       return {
         opacity: animPhase === "throwing-out" ? 0 : 1,
-        transition: "opacity 160ms ease",
+        transition: "opacity 200ms ease",
       };
     }
     if (animPhase === "throwing-out") {
       return {
         opacity: 0,
-        transform: "translateY(4px)",
-        transition: "opacity 160ms cubic-bezier(0.4, 0, 0.2, 1), transform 160ms cubic-bezier(0.4, 0, 0.2, 1)",
+        transform: "translateY(6px)",
+        transition: "opacity 240ms cubic-bezier(0.4, 0, 0.2, 1), transform 240ms cubic-bezier(0.4, 0, 0.2, 1)",
       };
     }
     if (animPhase === "throwing-in") {
       return {
-        animation: "kern-meta-reveal 340ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards",
+        animation: "kern-meta-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards",
       };
     }
     return {
@@ -633,65 +633,65 @@ export function KernArtworkDetail({
           100% { opacity: 1; }
         }
 
-        /* ── FORWARD: Outgoing cards thrown LEFT ── */
+        /* ── FORWARD: Outgoing cards glided LEFT ── */
         @keyframes throw-out-rear-fwd {
           0%   { transform: rotate(6deg) scale(1.01); opacity: 1; }
-          100% { transform: translate3d(-105vw, -12px, 0) rotate(-18deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-70vw, -8px, 0) rotate(-12deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-mid-fwd {
           0%   { transform: rotate(-10deg) scale(1.02); opacity: 1; }
-          100% { transform: translate3d(-112vw, 20px, 0) rotate(-26deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-74vw, 12px, 0) rotate(-16deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-front-fwd {
           0%   { transform: rotate(0deg) scale(1); opacity: 1; }
-          100% { transform: translate3d(-120vw, 8px, 0) rotate(-14deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-78vw, 6px, 0) rotate(-8deg) scale(0.96); opacity: 0; }
         }
 
-        /* ── FORWARD: Incoming cards entered from RIGHT with overshoot ── */
+        /* ── FORWARD: Incoming cards entered from RIGHT with graceful deceleration ── */
         @keyframes throw-in-rear-fwd {
-          0%   { transform: translate3d(105vw, 18px, 0) rotate(22deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(70vw, 12px, 0) rotate(14deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(6deg) scale(1.01); opacity: 1; }
         }
         @keyframes throw-in-mid-fwd {
-          0%   { transform: translate3d(112vw, -14px, 0) rotate(16deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(74vw, -10px, 0) rotate(10deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(-10deg) scale(1.02); opacity: 1; }
         }
         @keyframes throw-in-front-fwd {
-          0%   { transform: translate3d(120vw, -10px, 0) rotate(8deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(78vw, -6px, 0) rotate(6deg) scale(0.96); opacity: 0; }
           100% { transform: rotate(0deg) scale(1); opacity: 1; }
         }
 
-        /* ── BACKWARD: Outgoing cards thrown RIGHT ── */
+        /* ── BACKWARD: Outgoing cards glided RIGHT ── */
         @keyframes throw-out-rear-bwd {
           0%   { transform: rotate(6deg) scale(1.01); opacity: 1; }
-          100% { transform: translate3d(105vw, -12px, 0) rotate(22deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(70vw, -8px, 0) rotate(14deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-mid-bwd {
           0%   { transform: rotate(-10deg) scale(1.02); opacity: 1; }
-          100% { transform: translate3d(112vw, 20px, 0) rotate(18deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(74vw, 12px, 0) rotate(12deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-front-bwd {
           0%   { transform: rotate(0deg) scale(1); opacity: 1; }
-          100% { transform: translate3d(120vw, 8px, 0) rotate(14deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(78vw, 6px, 0) rotate(8deg) scale(0.96); opacity: 0; }
         }
 
-        /* ── BACKWARD: Incoming cards entered from LEFT with overshoot ── */
+        /* ── BACKWARD: Incoming cards entered from LEFT with graceful deceleration ── */
         @keyframes throw-in-rear-bwd {
-          0%   { transform: translate3d(-105vw, 18px, 0) rotate(-18deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-70vw, 12px, 0) rotate(-12deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(6deg) scale(1.01); opacity: 1; }
         }
         @keyframes throw-in-mid-bwd {
-          0%   { transform: translate3d(-112vw, -14px, 0) rotate(-24deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-74vw, -10px, 0) rotate(-16deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(-10deg) scale(1.02); opacity: 1; }
         }
         @keyframes throw-in-front-bwd {
-          0%   { transform: translate3d(-120vw, -10px, 0) rotate(-8deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-78vw, -6px, 0) rotate(-6deg) scale(0.96); opacity: 0; }
           100% { transform: rotate(0deg) scale(1); opacity: 1; }
         }
 
         /* ── Metadata reveal ── */
         @keyframes kern-meta-reveal {
-          0%   { opacity: 0; transform: translateY(10px); }
+          0%   { opacity: 0; transform: translateY(8px); }
           100% { opacity: 1; transform: translateY(0); }
         }
       `}</style>
