@@ -205,7 +205,6 @@ export async function updateArtworkAction(
     .from("artworks")
     .select("*")
     .eq("id", artworkId)
-    .eq("profile_id", adminContext.adminUserId)
     .maybeSingle();
 
   if (fetchError || !currentArtwork) {
@@ -317,8 +316,7 @@ export async function updateArtworkAction(
         image_height: newImageHeight,
         updated_at: now,
       })
-      .eq("id", currentArtwork.id)
-      .eq("profile_id", adminContext.adminUserId);
+      .eq("id", currentArtwork.id);
 
     if (updateError) {
       console.error("Failed to update artwork in database:", updateError);
@@ -364,11 +362,8 @@ export async function publishArtworkAction(
   artworkId: string
 ): Promise<{ success?: boolean; error?: string }> {
   try {
-    const adminContext = await requireAdmin();
-    return await publishArtwork({
-      artworkId,
-      adminUserId: adminContext.adminUserId,
-    });
+    await requireAdmin();
+    return await publishArtwork({ artworkId });
   } catch (err: unknown) {
     return {
       error: err instanceof Error ? err.message : "Failed to publish artwork.",
@@ -383,11 +378,8 @@ export async function unpublishArtworkAction(
   artworkId: string
 ): Promise<{ success?: boolean; error?: string; cleanupPending?: boolean }> {
   try {
-    const adminContext = await requireAdmin();
-    return await unpublishArtwork({
-      artworkId,
-      adminUserId: adminContext.adminUserId,
-    });
+    await requireAdmin();
+    return await unpublishArtwork({ artworkId });
   } catch (err: unknown) {
     return {
       error: err instanceof Error ? err.message : "Failed to unpublish artwork.",
@@ -402,11 +394,8 @@ export async function deleteArtworkAction(
   artworkId: string
 ): Promise<{ success?: boolean; error?: string }> {
   try {
-    const adminContext = await requireAdmin();
-    const res = await deleteArtwork({
-      artworkId,
-      adminUserId: adminContext.adminUserId,
-    });
+    await requireAdmin();
+    const res = await deleteArtwork({ artworkId });
 
     if (res.error) {
       return res;
@@ -436,14 +425,13 @@ export async function regenerateArtworkPaletteAction(
   artworkId: string
 ): Promise<{ success?: boolean; error?: string; palette?: unknown }> {
   try {
-    const adminContext = await requireAdmin();
+    await requireAdmin();
     const supabase = createServiceClient();
 
     const { data: artwork, error: fetchErr } = await supabase
       .from("artworks")
       .select("*")
       .eq("id", artworkId)
-      .eq("profile_id", adminContext.adminUserId)
       .maybeSingle();
 
     if (fetchErr || !artwork) {
@@ -488,4 +476,3 @@ export async function regenerateArtworkPaletteAction(
     };
   }
 }
-

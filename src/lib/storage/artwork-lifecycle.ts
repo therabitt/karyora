@@ -114,19 +114,16 @@ export async function generateAndUploadArtworkDerivative(
  */
 export async function publishArtwork({
   artworkId,
-  adminUserId,
 }: {
   artworkId: string;
-  adminUserId: string;
 }): Promise<{ success?: boolean; error?: string }> {
   const supabase = createServiceClient();
 
-  // 1. Verify artwork exists, belongs to admin, and is Draft
+  // 1. Verify artwork exists and is Draft
   const { data: artwork, error: fetchError } = await supabase
     .from("artworks")
     .select("*")
     .eq("id", artworkId)
-    .eq("profile_id", adminUserId)
     .maybeSingle();
 
   if (fetchError || !artwork) {
@@ -251,10 +248,8 @@ export async function publishArtwork({
  */
 export async function unpublishArtwork({
   artworkId,
-  adminUserId,
 }: {
   artworkId: string;
-  adminUserId: string;
 }): Promise<{ success?: boolean; error?: string; cleanupPending?: boolean }> {
   const supabase = createServiceClient();
 
@@ -262,7 +257,6 @@ export async function unpublishArtwork({
     .from("artworks")
     .select("*")
     .eq("id", artworkId)
-    .eq("profile_id", adminUserId)
     .maybeSingle();
 
   if (fetchError || !artwork) {
@@ -341,10 +335,8 @@ export async function unpublishArtwork({
  */
 export async function deleteArtwork({
   artworkId,
-  adminUserId,
 }: {
   artworkId: string;
-  adminUserId: string;
 }): Promise<{ success?: boolean; error?: string }> {
   const supabase = createServiceClient();
 
@@ -352,7 +344,6 @@ export async function deleteArtwork({
     .from("artworks")
     .select("*")
     .eq("id", artworkId)
-    .eq("profile_id", adminUserId)
     .maybeSingle();
 
   if (fetchError || !artwork) {
@@ -385,8 +376,7 @@ export async function deleteArtwork({
   const { error: deleteError } = await supabase
     .from("artworks")
     .delete()
-    .eq("id", artwork.id)
-    .eq("profile_id", adminUserId);
+    .eq("id", artwork.id);
 
   if (deleteError) {
     console.error("Failed to delete artwork record:", deleteError);
