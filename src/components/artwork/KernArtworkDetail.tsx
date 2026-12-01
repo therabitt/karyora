@@ -3,6 +3,7 @@
 import React, {
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useCallback,
   useMemo,
@@ -19,7 +20,10 @@ interface KernArtworkDetailProps {
   allArtworks: PublicArtwork[];
 }
 
-const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(660px, 42vw), (min-width: 1024px) min(560px, 38vw), (min-width: 640px) min(440px, 58vw), min(340px, 78vw)";
+const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(560px, 38vw), (min-width: 1024px) min(480px, 34vw), (min-width: 640px) min(400px, 54vw), min(320px, 76vw)";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // ─── ARTWORK STACK THEME & ABSTRACT PATTERNS ─────────────────────────────────
 // Each artwork has its own unique 3-layer identity:
@@ -321,17 +325,17 @@ function getDockMarkSize(
   const safeW = Number.isFinite(width) && (width ?? 0) > 0 ? (width as number) : 3;
   const safeH = Number.isFinite(height) && (height ?? 0) > 0 ? (height as number) : 4;
   const ratio = safeW / safeH;
-  const maxW = isSelected ? 44 : 34;
-  const maxH = isSelected ? 34 : 26;
+  const maxW = isSelected ? 64 : 50;
+  const maxH = isSelected ? 48 : 38;
 
   if (ratio >= maxW / maxH) {
     return {
       width: maxW,
-      height: Math.max(16, Math.round(maxW / ratio)),
+      height: Math.max(24, Math.round(maxW / ratio)),
     };
   }
   return {
-    width: Math.max(16, Math.round(maxH * ratio)),
+    width: Math.max(26, Math.round(maxH * ratio)),
     height: maxH,
   };
 }
@@ -352,27 +356,27 @@ function DockPatternGlyph({
       preserveAspectRatio="xMidYMid slice"
     >
       {patternType === "topographic" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <path d="M-2,10 Q12,16 20,10 T38,12" />
           <path d="M-2,20 Q14,26 22,20 T38,22" />
           <circle cx="18" cy="18" r="6" />
         </g>
       )}
       {patternType === "geometric" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <line x1="0" y1="0" x2="36" y2="36" />
           <line x1="36" y1="0" x2="0" y2="36" />
           <polygon points="18,6 30,18 18,30 6,18" />
         </g>
       )}
       {patternType === "botanical" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <path d="M18,33 C18,22 11,16 8,10 C12,6 18,10 18,16 C18,10 24,6 28,10 C25,16 18,22 18,33 Z" />
           <line x1="18" y1="33" x2="18" y2="14" />
         </g>
       )}
       {patternType === "astrolabe" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <circle cx="18" cy="18" r="11" />
           <circle cx="18" cy="18" r="5" />
           <line x1="18" y1="3" x2="18" y2="33" />
@@ -380,20 +384,20 @@ function DockPatternGlyph({
         </g>
       )}
       {patternType === "filigree" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <rect x="7" y="5" width="22" height="26" rx="11" />
           <circle cx="18" cy="18" r="5" />
         </g>
       )}
       {patternType === "horizon" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <line x1="0" y1="20" x2="36" y2="20" />
           <path d="M2,14 Q18,8 34,14" />
           <circle cx="18" cy="17" r="4" />
         </g>
       )}
       {patternType === "minimal" && (
-        <g stroke={strokeColor} strokeWidth="1.25">
+        <g stroke={strokeColor} strokeWidth="1.75">
           <rect x="8" y="8" width="20" height="20" />
           <line x1="18" y1="2" x2="18" y2="34" strokeDasharray="2 2" />
         </g>
@@ -428,6 +432,8 @@ export function KernArtworkDetail({
 
   const pendingArtworkRef = useRef<PublicArtwork | null>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
+  const dockItemsRef = useRef(new Map<string, HTMLButtonElement>());
+  const previousDockRectsRef = useRef<Map<string, { left: number; offset: number }> | null>(null);
   const wheelCooldownRef = useRef(false);
 
   useEffect(() => {
@@ -502,13 +508,79 @@ export function KernArtworkDetail({
     (targetArtwork: PublicArtwork, dir: "forward" | "backward") => {
       if (isNavDisabled || targetArtwork.id === currentArtwork.id) return;
 
+      if (!reducedMotion) {
+        const previousRects = new Map<string, { left: number; offset: number }>();
+        dockItemsRef.current.forEach((element, id) => {
+          element.getAnimations().forEach((anim) => anim.cancel());
+          const rect = element.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            previousRects.set(id, {
+              left: rect.left,
+              offset: Number(element.dataset.dockOffset ?? "0"),
+            });
+          }
+        });
+        previousDockRectsRef.current = previousRects;
+      } else {
+        previousDockRectsRef.current = null;
+      }
+
       pendingArtworkRef.current = targetArtwork;
       setDockTargetId(targetArtwork.id);
       setDirection(dir);
       setAnimPhase("throwing-out");
     },
-    [isNavDisabled, currentArtwork.id]
+    [isNavDisabled, currentArtwork.id, reducedMotion]
   );
+
+  useIsomorphicLayoutEffect(() => {
+    const previousRects = previousDockRectsRef.current;
+    if (!previousRects) return;
+    previousDockRectsRef.current = null;
+
+    if (reducedMotion) return;
+
+    const easing = "cubic-bezier(0.4, 0, 0.2, 1)";
+    const duration = 580;
+
+    dockItemsRef.current.forEach((element, id) => {
+      const last = element.getBoundingClientRect();
+      if (last.width <= 0 || last.height <= 0) return;
+
+      const first = previousRects.get(id);
+      const currentOffset = Number(element.dataset.dockOffset ?? "0");
+      const crossedLoopSeam = first
+        ? direction === "forward"
+          ? currentOffset > first.offset
+          : currentOffset < first.offset
+        : true;
+
+      if (first && !crossedLoopSeam) {
+        const dx = first.left - last.left;
+        if (Math.abs(dx) < 0.5) return;
+
+        const anim = element.animate(
+          [
+            { transform: `translate3d(${dx}px, 0, 0)` },
+            { transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration, easing, fill: "both" }
+        );
+        anim.onfinish = () => anim.cancel();
+      } else {
+        const entryX = direction === "forward" ? 56 : -56;
+        const targetOpacity = Number(window.getComputedStyle(element).opacity) || 1;
+        const anim = element.animate(
+          [
+            { transform: `translate3d(${entryX}px, 0, 0)`, opacity: 0 },
+            { transform: "translate3d(0, 0, 0)", opacity: targetOpacity },
+          ],
+          { duration, easing, fill: "both" }
+        );
+        anim.onfinish = () => anim.cancel();
+      }
+    });
+  }, [dockActiveIndex, direction, reducedMotion]);
 
   const handleNext = useCallback(() => {
     if (totalCount <= 1 || isNavDisabled) return;
@@ -911,7 +983,7 @@ export function KernArtworkDetail({
                         }
                       }}
                       onError={() => handleImageError(currentArtwork.id)}
-                      className="block max-h-[48vh] sm:max-h-[52vh] lg:max-h-[54vh] xl:max-h-[60vh] max-w-[min(340px,78vw)] sm:max-w-[min(440px,58vw)] lg:max-w-[min(560px,38vw)] xl:max-w-[min(660px,42vw)] w-auto h-auto object-contain select-none"
+                      className="block max-h-[42vh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-[min(320px,76vw)] sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] w-auto h-auto object-contain select-none"
                     />
                   ) : (
                     <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
@@ -1039,13 +1111,13 @@ export function KernArtworkDetail({
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 flex flex-col items-center z-10"
           >
-            <span className="w-px h-2.5 bg-accent" />
+            <span className="w-px h-3.5 bg-accent" />
           </div>
 
           <nav
             role="tablist"
             aria-label="Exhibition artwork index"
-            className="w-full flex items-center justify-center gap-6 sm:gap-9 lg:gap-12 pt-4 pb-3.5 px-4 [mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%-28px),transparent)]"
+            className="w-full flex items-center justify-center gap-7 sm:gap-10 lg:gap-14 pt-6 pb-5 px-4 [mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]"
           >
             {dockWindow.map(({ index, offset }) => {
               const artwork = allArtworks[index];
@@ -1065,12 +1137,12 @@ export function KernArtworkDetail({
               const distanceOpacityClass = isSelected
                 ? "opacity-100"
                 : distance === 1
-                ? "opacity-80 hover:opacity-100"
+                ? "opacity-85 hover:opacity-100"
                 : distance === 2
-                ? "opacity-60 hover:opacity-100"
+                ? "opacity-70 hover:opacity-100"
                 : distance <= 4
-                ? "opacity-45 hover:opacity-100"
-                : "opacity-30 hover:opacity-100";
+                ? "opacity-55 hover:opacity-100"
+                : "opacity-40 hover:opacity-100";
 
               const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
               const markSize = getDockMarkSize(
@@ -1081,7 +1153,12 @@ export function KernArtworkDetail({
 
               return (
                 <button
-                  key={`${artwork.id}-${offset}`}
+                  key={artwork.id}
+                  ref={(node) => {
+                    if (node) dockItemsRef.current.set(artwork.id, node);
+                    else dockItemsRef.current.delete(artwork.id);
+                  }}
+                  data-dock-offset={offset}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
@@ -1096,16 +1173,16 @@ export function KernArtworkDetail({
                       ? `Current artwork № ${num} of ${totalFormatted}: ${artwork.title}`
                       : `Select № ${num}: ${artwork.title}`
                   }
-                  className={`group shrink-0 relative flex-col items-center justify-center gap-1.5 py-0.5 transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
+                  className={`group shrink-0 relative flex-col items-center justify-center gap-2 py-0.5 transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
                     isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer"
                   }`}
                 >
                   {/* Proportionate monograph seal echoing the artwork's aspect ratio & pattern */}
                   <span
-                    className={`relative block overflow-hidden rounded-[2px] transition-[border-color,background-color,box-shadow] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    className={`relative block overflow-hidden rounded-[2px] transition-[transform,border-color,background-color,box-shadow] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
-                        ? "shadow-[0_4px_12px_rgba(28,25,23,0.18)] ring-1 ring-ink/15"
-                        : "border border-ink/25 bg-paper/70 group-hover:border-ink/70"
+                        ? "shadow-[0_8px_22px_rgba(28,25,23,0.20)] ring-1 ring-ink/20"
+                        : "border-[1.5px] border-ink/55 bg-paper/90 group-hover:scale-[1.18] group-hover:border-ink group-hover:shadow-[0_6px_16px_rgba(28,25,23,0.14)]"
                     }`}
                     style={{
                       width: `${markSize.width}px`,
@@ -1115,16 +1192,16 @@ export function KernArtworkDetail({
                   >
                     <DockPatternGlyph
                       patternType={itemTheme.patternType}
-                      strokeColor={isSelected ? itemTheme.accentColor : "rgba(28, 25, 23, 0.55)"}
+                      strokeColor={isSelected ? itemTheme.accentColor : "rgba(28, 25, 23, 0.82)"}
                     />
                   </span>
 
                   {/* Subtle archival index number */}
                   <span
-                    className={`font-mono text-[10px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    className={`font-mono text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
                         ? "text-ink font-semibold"
-                        : "text-text-muted/80 group-hover:text-ink"
+                        : "text-ink-soft group-hover:text-ink"
                     }`}
                   >
                     {isSelected ? `${num} / ${totalFormatted}` : num}
