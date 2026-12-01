@@ -889,7 +889,7 @@ export function KernArtworkDetail({
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
-        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-0 items-center lg:items-stretch overflow-x-clip">
+        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-8 xl:gap-12 items-center lg:items-stretch overflow-x-clip">
 
           {/* ── MOBILE: Title shown at top ── */}
           <div className="lg:hidden w-full text-center">
@@ -1151,7 +1151,7 @@ export function KernArtworkDetail({
             role="tablist"
             aria-label="Exhibition artwork pigment index"
             onMouseLeave={() => setHoveredDockItem(null)}
-            className="dock-atelier-track relative w-full h-[74px] sm:h-[82px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
+            className="[--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[74px] sm:h-[82px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
           >
             {/* Subtle atelier ruler baseline & minor graduation ticks */}
             <div
@@ -1228,7 +1228,7 @@ export function KernArtworkDetail({
                       : `Select № ${num}: ${artwork.title}`
                   }
                   style={{
-                    left: `calc(50% + ${offset} * var(--dock-slot) - var(--dock-slot) / 2)`,
+                    left: `calc(50% + ${offset - 0.5} * var(--dock-slot))`,
                     width: "var(--dock-slot)",
                   }}
                   className={`group absolute top-0 bottom-0 flex-col items-center justify-end pb-0 transition-[opacity] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
