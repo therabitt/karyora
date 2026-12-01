@@ -322,6 +322,7 @@ export function KernArtworkDetail({
   allArtworks,
 }: KernArtworkDetailProps) {
   const [currentArtwork, setCurrentArtwork] = useState<PublicArtwork>(initialArtwork);
+  const [dockTargetId, setDockTargetId] = useState<string | null>(null);
   const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -338,6 +339,7 @@ export function KernArtworkDetail({
   const frontCardRef = useRef<HTMLDivElement>(null);
   const dockContainerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const hasCenteredInitialDockRef = useRef(false);
   const wheelCooldownRef = useRef(false);
 
   useEffect(() => {
@@ -349,6 +351,9 @@ export function KernArtworkDetail({
 
   const currentIndex = allArtworks.findIndex((a) => a.id === currentArtwork.id);
   const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+  const dockActiveId = dockTargetId ?? currentArtwork.id;
+  const dockActiveIndex = Math.max(0, allArtworks.findIndex((a) => a.id === dockActiveId));
+  const dockItemNumber = String(dockActiveIndex + 1).padStart(2, "0");
   const totalCount = allArtworks.length;
   const itemNumber = String(activeIndex + 1).padStart(2, "0");
   const totalFormatted = String(totalCount).padStart(2, "0");
@@ -418,11 +423,12 @@ export function KernArtworkDetail({
       if (isNavDisabled || targetArtwork.id === currentArtwork.id) return;
 
       pendingArtworkRef.current = targetArtwork;
+      setDockTargetId(targetArtwork.id);
       setDirection(dir);
       setAnimPhase("throwing-out");
-      scrollToActiveThumb(newIndex, true);
+      scrollToActiveThumb(newIndex, !reducedMotion);
     },
-    [isNavDisabled, currentArtwork.id, scrollToActiveThumb]
+    [isNavDisabled, currentArtwork.id, reducedMotion, scrollToActiveThumb]
   );
 
   const handleNext = useCallback(() => {
@@ -452,6 +458,7 @@ export function KernArtworkDetail({
           window.history.pushState(null, "", `/artworks/${pendingArtworkRef.current.slug}`);
           pendingArtworkRef.current = null;
         }
+        setDockTargetId(null);
         setAnimPhase("throwing-in");
       } else if (animPhase === "throwing-in") {
         // Incoming phase complete: cards have settled into resting formation
@@ -472,6 +479,7 @@ export function KernArtworkDetail({
           window.history.pushState(null, "", `/artworks/${pendingArtworkRef.current.slug}`);
           pendingArtworkRef.current = null;
         }
+        setDockTargetId(null);
         setAnimPhase("throwing-in");
       } else if (animPhase === "throwing-in") {
         setAnimPhase("idle");
@@ -481,8 +489,10 @@ export function KernArtworkDetail({
     return () => clearTimeout(timer);
   }, [animPhase, reducedMotion]);
 
-  // Initial thumb scroll
+  // Center the active thumbnail only on initial mount so later smooth scrolls are never snapped
   useEffect(() => {
+    if (hasCenteredInitialDockRef.current) return;
+    hasCenteredInitialDockRef.current = true;
     scrollToActiveThumb(activeIndex, false);
     const t = setTimeout(() => scrollToActiveThumb(activeIndex, false), 80);
     return () => clearTimeout(t);
@@ -946,58 +956,56 @@ export function KernArtworkDetail({
         </main>
 
         {/* ─── 3. Bottom Interactive Carousel Dock ─── */}
-        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-md pt-2.5 pb-3.5 select-none">
+        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/70 bg-paper/95 backdrop-blur-sm pt-3 pb-4 select-none">
           <div className="w-full">
-            {/* Prev / label / Next row */}
-            <div className="max-w-[1600px] mx-auto px-6 sm:px-10 flex items-center justify-between pb-2 text-[10px] font-mono uppercase tracking-[0.22em] text-text-muted">
+            {/* Prev / continuous index counter / Next row */}
+            <div className="max-w-[1600px] mx-auto px-6 sm:px-10 flex items-center justify-between pb-2 text-xs font-sans text-text-muted">
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={isNavDisabled || totalCount <= 1}
                 aria-label="Previous artwork"
-                className={`transition-colors flex items-center gap-1.5 py-1 px-2 ${
-                  isNavDisabled
+                className={`transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-1 px-2 rounded-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                  isNavDisabled || totalCount <= 1
                     ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-accent cursor-pointer"
+                    : "hover:text-ink cursor-pointer"
                 }`}
               >
-                <span>←</span>
-                <span className="hidden sm:inline">Prev</span>
+                <span aria-hidden="true">←</span>
+                <span className="hidden sm:inline">Previous</span>
               </button>
 
-              <div className="flex items-center gap-2.5 text-border-strong font-medium tracking-[0.22em]">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                <span>Select artwork to explore</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-              </div>
+              <span className="font-mono text-xs tabular-nums text-text-muted" aria-live="polite">
+                {dockItemNumber} / {totalFormatted}
+              </span>
 
               <button
                 type="button"
                 onClick={handleNext}
                 disabled={isNavDisabled || totalCount <= 1}
                 aria-label="Next artwork"
-                className={`transition-colors flex items-center gap-1.5 py-1 px-2 ${
-                  isNavDisabled
+                className={`transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-1 px-2 rounded-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                  isNavDisabled || totalCount <= 1
                     ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-accent cursor-pointer"
+                    : "hover:text-ink cursor-pointer"
                 }`}
               >
                 <span className="hidden sm:inline">Next</span>
-                <span>→</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
 
-            {/* Horizontally scrollable artwork strip */}
+            {/* Horizontally scrollable artwork strip with soft edge fade */}
             <div
               ref={dockContainerRef}
               role="tablist"
               aria-label="Exhibition artwork carousel"
-              className="relative flex items-center gap-3 sm:gap-4 overflow-x-auto py-1.5 scrollbar-none"
+              className="relative flex items-center gap-2 sm:gap-3 overflow-x-auto py-1 scrollbar-none [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]"
             >
-              <div className="shrink-0 w-[calc(50vw-110px)]" aria-hidden="true" />
+              <div className="shrink-0 w-[calc(50vw-96px)]" aria-hidden="true" />
 
               {allArtworks.map((artwork, idx) => {
-                const isSelected = artwork.id === currentArtwork.id;
+                const isSelected = artwork.id === dockActiveId;
                 const num = String(idx + 1).padStart(2, "0");
                 const thumbUrl = getStoragePublicUrl(artwork.public_image_path);
                 const thumbSources = getArtworkResponsiveImageSources(
@@ -1020,16 +1028,15 @@ export function KernArtworkDetail({
                       triggerCardThrow(artwork, idx, dir);
                     }}
                     aria-label={`Select № ${num}: ${artwork.title}`}
-                    className={`group shrink-0 relative flex items-center gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xs transition-all duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                    className={`group shrink-0 relative flex items-center gap-3 px-3 py-2 rounded-xs transition-[background-color,border-color,color,opacity] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
                       isNavDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
                     } ${
                       isSelected
-                        ? "bg-ink text-surface border-ink shadow-lg scale-105 z-10"
-                        : "bg-surface text-ink-soft border-border hover:border-border-strong hover:bg-surface-muted/60"
+                        ? "bg-surface text-ink border-border-strong"
+                        : "bg-transparent text-ink-soft border-border/60 hover:border-border-strong hover:bg-surface/70"
                     }`}
                   >
-                    {/* Thumbnail with subtle hover-zoom on the image only */}
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-2xs overflow-hidden shrink-0 border border-black/10 bg-surface-muted inline-flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-2xs overflow-hidden shrink-0 border border-ink/10 bg-surface-muted inline-flex items-center justify-center">
                       {thumbUrl && !thumbFailed ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -1043,22 +1050,29 @@ export function KernArtworkDetail({
                           decoding="async"
                           alt=""
                           onError={() => handleImageError(artwork.id)}
-                          className="w-full h-full object-cover transition-transform duration-[260ms] ease-[cubic-bezier(0.2,0.78,0.22,1)] group-hover:scale-[1.08]"
+                          className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="w-2 h-2 rounded-full bg-accent/60" />
+                        <span className="w-2 h-2 rounded-full bg-border-strong/50" />
                       )}
                     </span>
-                    <span className="font-mono text-xs sm:text-sm tracking-wider font-semibold">{num}</span>
-                    <span className={`text-xs sm:text-sm font-artwork-title max-w-[140px] truncate hidden md:inline-block ${isSelected ? "text-surface" : "text-ink group-hover:text-accent"}`}>
+                    <span className={`font-mono text-xs tabular-nums ${isSelected ? "text-ink font-medium" : "text-text-muted"}`}>
+                      {num}
+                    </span>
+                    <span className={`text-sm font-artwork-title max-w-[140px] truncate hidden md:inline-block ${isSelected ? "text-ink" : "text-ink-soft group-hover:text-ink"}`}>
                       {artwork.title}
                     </span>
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-accent ml-0.5 shrink-0" />}
+                    {isSelected && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-3 bottom-0 h-[2px] bg-accent"
+                      />
+                    )}
                   </button>
                 );
               })}
 
-              <div className="shrink-0 w-[calc(50vw-110px)]" aria-hidden="true" />
+              <div className="shrink-0 w-[calc(50vw-96px)]" aria-hidden="true" />
             </div>
           </div>
         </footer>
