@@ -538,57 +538,57 @@ export function KernArtworkDetail({
 
   const getLayer1Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-rear-fwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms forwards"
-        : "throw-out-rear-bwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms forwards";
+        ? "throw-out-rear-fwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both"
+        : "throw-out-rear-bwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-rear-fwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards"
-        : "throw-in-rear-bwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards";
+        ? "throw-in-rear-fwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both"
+        : "throw-in-rear-bwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both";
     }
     return "none";
   };
 
   const getLayer2Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-mid-fwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms forwards"
-        : "throw-out-mid-bwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms forwards";
+        ? "throw-out-mid-fwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both"
+        : "throw-out-mid-bwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-mid-fwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms forwards"
-        : "throw-in-mid-bwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms forwards";
+        ? "throw-in-mid-fwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both"
+        : "throw-in-mid-bwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both";
     }
     return "none";
   };
 
   const getLayer3Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 240ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 280ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 240ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 280ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-front-fwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards"
-        : "throw-out-front-bwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms forwards";
+        ? "throw-out-front-fwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both"
+        : "throw-out-front-bwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-front-fwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards"
-        : "throw-in-front-bwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms forwards";
+        ? "throw-in-front-fwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both"
+        : "throw-in-front-bwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both";
     }
     return "none";
   };
@@ -610,7 +610,7 @@ export function KernArtworkDetail({
     }
     if (animPhase === "throwing-in") {
       return {
-        animation: "kern-meta-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards",
+        animation: "kern-meta-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both",
       };
     }
     return {
