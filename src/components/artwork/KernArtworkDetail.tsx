@@ -386,6 +386,8 @@ export function KernArtworkDetail({
   const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [isLightboxZoomed, setIsLightboxZoomed] = useState(false);
+  const [lightboxZoomOrigin, setLightboxZoomOrigin] = useState({ x: 50, y: 50 });
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [dynamicThemes, setDynamicThemes] = useState<Record<string, StackTheme>>({});
 
@@ -549,17 +551,39 @@ export function KernArtworkDetail({
     });
   }, [dockActiveIndex, direction, reducedMotion]);
 
+  const closeLightbox = useCallback(() => {
+    setIsLightboxOpen(false);
+    setIsLightboxZoomed(false);
+  }, []);
+
+  const navigateInLightbox = useCallback((targetArtwork: PublicArtwork) => {
+    setIsLightboxZoomed(false);
+    setLightboxZoomOrigin({ x: 50, y: 50 });
+    setCurrentArtwork(targetArtwork);
+    window.history.pushState(null, "", `/artworks/${targetArtwork.slug}`);
+  }, []);
+
   const handleNext = useCallback(() => {
-    if (totalCount <= 1 || isNavDisabled) return;
+    if (totalCount <= 1) return;
     const nextIdx = (activeIndex + 1) % totalCount;
+    if (isLightboxOpen) {
+      navigateInLightbox(allArtworks[nextIdx]);
+      return;
+    }
+    if (isNavDisabled) return;
     triggerCardThrow(allArtworks[nextIdx], "forward");
-  }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
+  }, [activeIndex, allArtworks, isLightboxOpen, isNavDisabled, navigateInLightbox, totalCount, triggerCardThrow]);
 
   const handlePrev = useCallback(() => {
-    if (totalCount <= 1 || isNavDisabled) return;
+    if (totalCount <= 1) return;
     const prevIdx = (activeIndex - 1 + totalCount) % totalCount;
+    if (isLightboxOpen) {
+      navigateInLightbox(allArtworks[prevIdx]);
+      return;
+    }
+    if (isNavDisabled) return;
     triggerCardThrow(allArtworks[prevIdx], "backward");
-  }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
+  }, [activeIndex, allArtworks, isLightboxOpen, isNavDisabled, navigateInLightbox, totalCount, triggerCardThrow]);
 
   // ─── ANIMATION SYNCHRONIZATION WITH onAnimationEnd ─────────────────────────
   // Front card (Layer 3) finishes last in both exit and enter phases.
@@ -627,7 +651,7 @@ export function KernArtworkDetail({
       if (e.defaultPrevented || isNavDisabled) return;
       const tag = document.activeElement?.tagName.toLowerCase();
       if (tag === "input" || tag === "textarea") return;
-      if (e.key === "Escape" && isLightboxOpen) setIsLightboxOpen(false);
+      if (e.key === "Escape" && isLightboxOpen) closeLightbox();
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
         handleNext();
@@ -638,7 +662,7 @@ export function KernArtworkDetail({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleNext, handlePrev, isLightboxOpen, isNavDisabled]);
+  }, [closeLightbox, handleNext, handlePrev, isLightboxOpen, isNavDisabled]);
 
   // Lock body scroll when lightbox is open
   useEffect(() => {
@@ -813,6 +837,16 @@ export function KernArtworkDetail({
           0%   { opacity: 0; transform: translateY(8px); }
           100% { opacity: 1; transform: translateY(0); }
         }
+
+        /* ── Lightbox entrance & image transition ── */
+        @keyframes lightbox-enter {
+          0%   { opacity: 0; }
+          100% { opacity: 1; }
+        }
+        @keyframes lightbox-image-enter {
+          0%   { opacity: 0; transform: scale(0.985); }
+          100% { opacity: 1; transform: scale(1); }
+        }
       `}</style>
 
       {/* Main Exhibition Shell with horizontal overflow clipped to protect mobile/desktop */}
@@ -844,12 +878,13 @@ export function KernArtworkDetail({
 
           {/* ══ LEFT COLUMN: Karyora Editorial Wordmark ══ */}
           <div className="hidden lg:flex flex-col items-start justify-center pl-0">
-            <span
-              className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none select-none pointer-events-none"
-              aria-hidden="true"
+            <Link
+              href="/"
+              aria-label="Karyora home"
+              className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] hover:text-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs"
             >
               Karyora
-            </span>
+            </Link>
           </div>
 
           {/* ══ CENTER COLUMN: Triple-Card Stack with Physical Throw Motion ══ */}
@@ -1224,64 +1259,121 @@ export function KernArtworkDetail({
             role="dialog"
             aria-modal="true"
             aria-label={`Full resolution view: ${currentArtwork.title}`}
-            className="fixed inset-0 z-50 bg-ink/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-8 animate-in fade-in duration-200"
+            onClick={closeLightbox}
+            style={{
+              animation: reducedMotion
+                ? "none"
+                : "lightbox-enter 260ms cubic-bezier(0.4, 0, 0.2, 1) both",
+            }}
+            className="fixed inset-0 z-[200] bg-[#141210] text-paper flex flex-col justify-between p-4 sm:p-8 select-none"
           >
-            <div className="flex items-center justify-between text-white/80">
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent font-semibold">
-                  № {itemNumber} of {totalFormatted}
+            {/* Top header bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-between gap-4 shrink-0"
+            >
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-mono text-xs tabular-nums text-accent font-semibold shrink-0">
+                  № {itemNumber} / {totalFormatted}
                 </span>
-                <span className="text-white/40">/</span>
-                <span className="font-artwork-title text-xl text-white">{currentArtwork.title}</span>
+                <span className="text-paper/30 shrink-0" aria-hidden="true">/</span>
+                <span className="font-artwork-title text-xl sm:text-2xl text-paper truncate">
+                  {currentArtwork.title}
+                </span>
               </div>
+
               <button
                 type="button"
-                onClick={() => setIsLightboxOpen(false)}
+                onClick={closeLightbox}
                 aria-label="Close fullscreen view"
-                className="p-2 text-white/70 hover:text-white transition-colors cursor-pointer text-sm font-mono uppercase tracking-wider flex items-center gap-1.5"
+                className="shrink-0 inline-flex items-center gap-2 py-2 px-3 rounded-xs text-xs font-sans text-paper/80 hover:text-paper hover:bg-white/10 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span>Close</span>
                 <span aria-hidden="true">✕</span>
               </button>
             </div>
 
-            <div className="flex-1 flex items-center justify-center overflow-hidden my-4">
+            {/* Center high-resolution artwork stage (click backdrop to close, click image to zoom/inspect) */}
+            <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden my-4 cursor-zoom-out">
               {imageUrl && !isImageFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={currentResponsiveSources.src ?? imageUrl}
-                  srcSet={currentResponsiveSources.srcSet}
-                  sizes="100vw"
-                  width={currentArtwork.image_width ?? 1600}
-                  height={currentArtwork.image_height ?? 1200}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  alt={currentArtwork.alt_text || currentArtwork.title}
-                  className="max-w-full max-h-[82vh] object-contain rounded-xs shadow-2xl select-none"
-                />
+                <div
+                  key={currentArtwork.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isLightboxZoomed) {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                      setLightboxZoomOrigin({ x, y });
+                    }
+                    setIsLightboxZoomed((prev) => !prev);
+                  }}
+                  onMouseMove={(e) => {
+                    if (!isLightboxZoomed) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                    setLightboxZoomOrigin({ x, y });
+                  }}
+                  style={{
+                    animation: reducedMotion
+                      ? "none"
+                      : "lightbox-image-enter 340ms cubic-bezier(0.4, 0, 0.2, 1) both",
+                  }}
+                  className={`relative max-w-full max-h-full flex items-center justify-center ${
+                    isLightboxZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={currentResponsiveSources.src ?? imageUrl}
+                    srcSet={currentResponsiveSources.srcSet}
+                    sizes="100vw"
+                    width={currentArtwork.image_width ?? 1600}
+                    height={currentArtwork.image_height ?? 1200}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    alt={currentArtwork.alt_text || currentArtwork.title}
+                    style={{
+                      transformOrigin: `${lightboxZoomOrigin.x}% ${lightboxZoomOrigin.y}%`,
+                      transform: isLightboxZoomed ? "scale(1.85)" : "scale(1)",
+                    }}
+                    className="max-w-full max-h-[78vh] object-contain rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] transition-transform duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] select-none"
+                  />
+                </div>
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-white/70">
+            {/* Bottom controls bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-between gap-4 shrink-0 text-xs font-sans text-paper/80"
+            >
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={totalCount <= 1}
-                className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer py-1 px-3 border border-white/20 rounded-xs disabled:opacity-40"
+                className="inline-flex items-center gap-2 py-2 px-3 rounded-xs border border-paper/20 hover:border-paper/60 hover:text-paper transition-[color,border-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span>← Previous</span>
+                <span aria-hidden="true">←</span>
+                <span>Previous</span>
               </button>
-              <span className="text-[11px] text-white/50 tracking-wider">
-                Press [ESC] to exit · [← / →] to navigate
+
+              <span className="hidden sm:inline text-[11px] font-mono text-paper/55 tracking-wide text-center">
+                {isLightboxZoomed
+                  ? "Move cursor to inspect · Click artwork to reset zoom"
+                  : "Esc to close · Click artwork to zoom · ← / → to navigate"}
               </span>
+
               <button
                 type="button"
                 onClick={handleNext}
                 disabled={totalCount <= 1}
-                className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer py-1 px-3 border border-white/20 rounded-xs disabled:opacity-40"
+                className="inline-flex items-center gap-2 py-2 px-3 rounded-xs border border-paper/20 hover:border-paper/60 hover:text-paper transition-[color,border-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span>Next →</span>
+                <span>Next</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>
