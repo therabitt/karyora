@@ -14,6 +14,7 @@ import { getArtworkResponsiveImageSources } from "@/lib/storage/artwork-image-va
 import type { PublicArtwork } from "@/lib/data/artworks";
 import { PublicNavigationMenu } from "@/components/layout/PublicNavigationMenu";
 import { getArtworkWindow } from "@/lib/gallery/artwork-layout";
+import { BRUSH_STROKE_SHAPES } from "@/lib/gallery/brush-strokes";
 
 interface KernArtworkDetailProps {
   initialArtwork: PublicArtwork;
@@ -326,89 +327,9 @@ function hashArtworkSeed(seed: string): number {
   return hash >>> 0;
 }
 
-const BRUSH_STROKE_SHAPES: readonly {
-  stroke: string;
-  flecks: string;
-  accentStreak: string;
-}[] = [
-  {
-    // 0: Broad diagonal flat-bristle impasto swipe (ragged bristle ends + dry-brush slits)
-    stroke:
-      "M14,34 L6,38 L15,39 L4,45 L18,43 L11,49 L25,45 L33,47 L78,31 L91,27 L80,25 L95,19 L82,19 L90,13 L74,16 L82,9 L68,13 L20,25 L8,29 L17,31 Z M32,27 C46,23 60,19 72,17 C60,21 46,24 32,27 Z M26,38 C40,34 55,30 68,27 C55,31 41,35 26,38 Z",
-    flecks:
-      "M3,32 L7,31 L6,33 Z M92,11 L96,10 L94,13 Z M84,32 L89,30 L87,33 Z M16,49 L21,48 L19,50 Z",
-    accentStreak:
-      "M24,31 C40,26 57,21 73,19 C58,23 41,28 24,31 Z",
-  },
-  {
-    // 1: Horizontal dry-brush bar with serrated bristle teeth
-    stroke:
-      "M12,17 L3,19 L13,22 L5,25 L15,27 L4,31 L14,33 L7,37 L19,38 L81,38 L94,35 L83,32 L96,29 L85,26 L93,22 L82,20 L90,16 L77,16 L18,16 Z M24,22 C44,21 63,21 78,22 C63,23 44,23 24,22 Z M28,33 C47,32 64,32 76,33 C64,34 47,34 28,33 Z",
-    flecks:
-      "M2,28 L6,27 L5,29 Z M94,25 L98,24 L97,26 Z M86,14 L91,13 L89,15 Z M10,41 L15,40 L13,42 Z",
-    accentStreak:
-      "M22,27 C42,26 62,26 78,27 C61,28 42,28 22,27 Z",
-  },
-  {
-    // 2: Sweeping calligraphic arch brushline with split bristle tail
-    stroke:
-      "M8,39 L2,43 L14,42 L7,47 L22,43 C37,31 55,25 75,27 L89,29 L78,24 L94,23 L81,19 L91,14 L75,16 L81,10 L65,14 C44,14 27,22 14,34 L4,37 Z M26,33 C41,23 57,19 72,20 C57,21 41,25 26,33 Z",
-    flecks:
-      "M93,18 L97,17 L95,20 Z M18,46 L23,44 L21,47 Z M12,27 L17,24 L15,28 Z",
-    accentStreak:
-      "M22,36 C38,24 56,19 73,21 C57,22 39,27 22,36 Z",
-  },
-  {
-    // 3: Heavy grungy splash brush stroke (wide angled bristle block)
-    stroke:
-      "M19,38 L10,43 L22,43 L15,49 L29,46 L25,51 L41,45 L75,34 L88,31 L77,28 L93,23 L81,21 L90,15 L76,16 L83,9 L67,13 L71,6 L56,12 L25,21 L12,24 L21,28 L9,32 Z M34,26 C49,21 63,18 74,16 C63,20 49,23 34,26 Z M30,39 C46,35 61,30 74,26 C61,32 46,36 30,39 Z",
-    flecks:
-      "M6,37 L11,36 L9,39 Z M89,11 L94,9 L92,13 Z M84,35 L89,33 L87,36 Z M20,16 L26,14 L24,18 Z",
-    accentStreak:
-      "M26,32 C44,27 61,22 76,19 C62,24 44,29 26,32 Z",
-  },
-  {
-    // 4: Sharp stiff-bristle horizontal smear with long dry tails
-    stroke:
-      "M16,22 L4,24 L14,27 L2,30 L17,31 L8,35 L23,35 L77,35 L92,33 L80,30 L96,27 L82,25 L90,21 L74,21 L22,20 Z M28,25 C46,24 62,24 75,25 C62,26 46,26 28,25 Z",
-    flecks:
-      "M95,22 L99,22 L97,24 Z M1,27 L5,26 L4,28 Z M83,38 L89,37 L87,39 Z M12,18 L18,17 L16,19 Z",
-    accentStreak:
-      "M23,29 C42,28 60,28 77,29 C60,30 42,30 23,29 Z",
-  },
-  {
-    // 5: Double-stroke cross brushline with feathery fringes
-    stroke:
-      "M14,22 L5,21 L14,26 L4,29 L17,31 L9,36 L25,35 L39,40 L76,37 L90,38 L80,33 L94,31 L82,27 L91,22 L76,22 L83,16 L66,18 L28,17 L11,15 L18,19 Z M30,24 C47,23 62,23 75,25 C62,25 47,25 30,24 Z M28,33 C45,33 61,32 74,31 C61,34 45,34 28,33 Z",
-    flecks:
-      "M88,15 L93,14 L91,17 Z M7,39 L12,38 L10,41 Z M93,27 L97,27 L95,29 Z",
-    accentStreak:
-      "M25,28 C43,27 60,27 76,28 C60,29 43,29 25,28 Z",
-  },
-  {
-    // 6: Tapered dry-brush whip stroke
-    stroke:
-      "M10,33 L3,36 L14,37 L7,41 L22,39 C40,35 58,31 76,29 L93,28 L81,25 L96,21 L81,20 L89,15 L71,18 C52,20 34,24 18,28 L6,30 Z M26,33 C44,29 61,26 75,24 C61,27 44,31 26,33 Z",
-    flecks:
-      "M91,12 L96,11 L94,14 Z M2,40 L6,39 L5,41 Z M78,33 L84,32 L82,34 Z",
-    accentStreak:
-      "M22,31 C41,26 60,23 77,22 C60,25 41,28 22,31 Z",
-  },
-  {
-    // 7: Short thick painterly bristle block (chisel brush)
-    stroke:
-      "M20,16 L10,18 L19,21 L8,25 L19,28 L10,33 L21,35 L15,40 L29,39 L72,39 L84,37 L75,33 L88,29 L76,26 L86,21 L74,19 L82,14 L67,15 L25,15 Z M31,22 C46,21 60,21 71,22 C60,23 46,23 31,22 Z M29,33 C45,32 59,32 70,33 C59,34 45,34 29,33 Z",
-    flecks:
-      "M14,13 L19,12 L17,15 Z M86,34 L91,33 L89,36 Z M7,29 L11,28 L10,30 Z M86,16 L90,15 L89,18 Z",
-    accentStreak:
-      "M27,27 C43,26 59,26 72,27 C59,28 43,28 27,27 Z",
-  },
-];
-
 function BrushlineMark({
   artworkKey,
   dominantColor,
-  accentColor,
   isSelected,
 }: {
   artworkKey: string;
@@ -418,27 +339,29 @@ function BrushlineMark({
 }) {
   const hash = hashArtworkSeed(artworkKey);
   const shape = BRUSH_STROKE_SHAPES[hash % BRUSH_STROKE_SHAPES.length];
-  const tiltDeg = ((hash >> 4) % 13) - 6; // -6deg .. +6deg painterly angle
+  const tiltDeg = ((hash >> 4) % 9) - 4; // -4deg .. +4deg subtle variation
 
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 100 56"
+      viewBox="0 0 100 64"
       className="w-full h-full pointer-events-none overflow-visible"
       style={{
         transform: `rotate(${tiltDeg}deg)`,
         filter: isSelected
-          ? "drop-shadow(0 5px 10px rgba(28, 25, 23, 0.22))"
-          : "drop-shadow(0 2px 3px rgba(28, 25, 23, 0.12))",
+          ? "drop-shadow(0 5px 10px rgba(28, 25, 23, 0.20))"
+          : "drop-shadow(0 2px 3px rgba(28, 25, 23, 0.10))",
       }}
     >
-      <path d={shape.stroke} fill={dominantColor} fillRule="evenodd" />
-      <path d={shape.flecks} fill={dominantColor} opacity={0.85} />
-      <path
-        d={shape.accentStreak}
-        fill={accentColor}
-        opacity={isSelected ? 0.34 : 0.18}
-      />
+      {shape.wash ? (
+        <path
+          d={shape.wash}
+          fill={dominantColor}
+          fillRule="evenodd"
+          opacity={0.4}
+        />
+      ) : null}
+      <path d={shape.primary} fill={dominantColor} fillRule="evenodd" />
     </svg>
   );
 }
@@ -1169,7 +1092,7 @@ export function KernArtworkDetail({
             role="tablist"
             aria-label="Exhibition artwork pigment index"
             onMouseLeave={() => setHoveredDockItem(null)}
-            className="[--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[74px] sm:h-[82px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
+            className="[--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
           >
             {/* Subtle atelier ruler baseline & minor graduation ticks */}
             <div
@@ -1257,8 +1180,8 @@ export function KernArtworkDetail({
                   <span
                     className={`relative block transition-[transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
-                        ? "w-16 h-10 sm:w-20 sm:h-11 scale-105"
-                        : "w-12 h-8 sm:w-14 sm:h-9 group-hover:scale-[1.24]"
+                        ? "w-16 h-10 sm:w-20 sm:h-12 scale-105"
+                        : "w-12 h-8 sm:w-16 sm:h-10 group-hover:scale-[1.24]"
                     }`}
                   >
                     <BrushlineMark
