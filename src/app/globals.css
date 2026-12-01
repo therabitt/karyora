@@ -112,6 +112,29 @@
   animation: page-content-enter var(--dur-medium) var(--ease-layout) both;
 }
 
+/* Fixed-pitch coordinate track for the exhibition pigment & scale dock */
+.dock-atelier-track {
+  --dock-slot: 72px;
+}
+
+@media (min-width: 640px) {
+  .dock-atelier-track {
+    --dock-slot: 88px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dock-atelier-track {
+    --dock-slot: 102px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dock-atelier-track {
+    --dock-slot: 112px;
+  }
+}
+
 body {
   background-color: var(--color-paper);
   color: var(--color-ink);

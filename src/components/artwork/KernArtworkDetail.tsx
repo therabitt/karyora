@@ -316,92 +316,111 @@ function AbstractPlatePattern({ theme, itemNumber }: { theme: StackTheme; itemNu
   );
 }
 
-// ─── DOCK PROPORTIONATE MONOGRAPH MARK ───────────────────────────────────────
-function getDockMarkSize(
-  width: number | null | undefined,
-  height: number | null | undefined,
-  isSelected: boolean
-): { width: number; height: number } {
-  const safeW = Number.isFinite(width) && (width ?? 0) > 0 ? (width as number) : 3;
-  const safeH = Number.isFinite(height) && (height ?? 0) > 0 ? (height as number) : 4;
-  const ratio = safeW / safeH;
-  const maxW = isSelected ? 64 : 50;
-  const maxH = isSelected ? 48 : 38;
-
-  if (ratio >= maxW / maxH) {
-    return {
-      width: maxW,
-      height: Math.max(24, Math.round(maxW / ratio)),
-    };
+// ─── DOCK ORGANIC PIGMENT DAB SILHOUETTES ────────────────────────────────────
+function hashArtworkSeed(seed: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  return {
-    width: Math.max(26, Math.round(maxH * ratio)),
-    height: maxH,
-  };
+  return hash >>> 0;
 }
 
-function DockPatternGlyph({
-  patternType,
-  strokeColor,
+const PIGMENT_DAB_SHAPES: readonly {
+  primary: string;
+  accent: string;
+}[] = [
+  {
+    // 0: Broad painterly swipe with soft tapered ends
+    primary:
+      "M7,27 C11,13 33,9 56,14 C65,16 67,25 60,33 C49,42 21,42 10,35 C5,32 5,30 7,27 Z",
+    accent:
+      "M16,22 C28,16 44,16 55,20 C45,19 29,20 16,25 Z",
+  },
+  {
+    // 1: Diagonal palette-knife smear
+    primary:
+      "M13,34 C9,24 18,11 37,9 C53,7 63,16 59,28 C54,39 38,43 21,40 C15,39 14,37 13,34 Z",
+    accent:
+      "M20,19 C32,14 46,14 54,19 C43,18 31,19 20,23 Z",
+  },
+  {
+    // 2: Lush pooled pigment drop
+    primary:
+      "M19,13 C32,7 51,10 57,22 C62,33 52,44 34,44 C18,44 9,34 12,22 C13,17 15,15 19,13 Z",
+    accent:
+      "M22,19 C30,14 41,15 47,21 C39,19 30,19 22,23 Z",
+  },
+  {
+    // 3: Sweeping crescent gouache stroke
+    primary:
+      "M10,33 C15,15 39,8 60,17 C66,20 64,30 55,31 C40,23 24,26 17,37 C12,41 9,37 10,33 Z",
+    accent:
+      "M19,22 C31,15 45,14 54,19 C44,17 31,18 19,24 Z",
+  },
+  {
+    // 4: Compact sumi-ink blot
+    primary:
+      "M17,23 C15,12 29,8 43,11 C56,14 60,27 51,37 C42,45 23,43 17,32 C16,29 17,26 17,23 Z",
+    accent:
+      "M23,17 C33,13 44,15 49,21 C41,19 31,19 23,22 Z",
+  },
+  {
+    // 5: Twin layered impasto dab
+    primary:
+      "M9,24 C14,13 30,11 45,15 C58,18 63,29 53,37 C42,45 20,42 11,33 C7,29 7,27 9,24 Z",
+    accent:
+      "M16,19 C28,15 42,17 51,23 C39,21 27,21 16,24 Z",
+  },
+  {
+    // 6: Upright expressive brush mark
+    primary:
+      "M24,7 C36,5 50,11 50,25 C50,39 40,46 27,44 C16,42 15,29 18,17 C19,11 21,8 24,7 Z",
+    accent:
+      "M26,14 C34,11 42,15 44,23 C39,18 32,16 26,18 Z",
+  },
+  {
+    // 7: Undulating watercolor wash
+    primary:
+      "M9,26 C13,15 26,17 36,13 C47,8 60,14 62,25 C64,35 51,42 37,40 C23,38 13,40 9,31 C8,29 8,28 9,26 Z",
+    accent:
+      "M17,22 C27,19 39,16 50,19 C40,20 29,22 17,25 Z",
+  },
+];
+
+function PigmentDabMark({
+  artworkKey,
+  dominantColor,
+  accentColor,
+  isSelected,
 }: {
-  patternType: StackTheme["patternType"];
-  strokeColor: string;
+  artworkKey: string;
+  dominantColor: string;
+  accentColor: string;
+  isSelected: boolean;
 }) {
+  const hash = hashArtworkSeed(artworkKey);
+  const shape = PIGMENT_DAB_SHAPES[hash % PIGMENT_DAB_SHAPES.length];
+  const tiltDeg = ((hash >> 4) % 15) - 7; // -7deg .. +7deg organic tilt
+
   return (
     <svg
       aria-hidden="true"
-      viewBox="0 0 36 36"
-      fill="none"
-      className="w-full h-full pointer-events-none"
-      preserveAspectRatio="xMidYMid slice"
+      viewBox="0 0 72 52"
+      className="w-full h-full pointer-events-none overflow-visible"
+      style={{
+        transform: `rotate(${tiltDeg}deg)`,
+        filter: isSelected
+          ? "drop-shadow(0 5px 10px rgba(28, 25, 23, 0.22))"
+          : "drop-shadow(0 2px 4px rgba(28, 25, 23, 0.12))",
+      }}
     >
-      {patternType === "topographic" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <path d="M-2,10 Q12,16 20,10 T38,12" />
-          <path d="M-2,20 Q14,26 22,20 T38,22" />
-          <circle cx="18" cy="18" r="6" />
-        </g>
-      )}
-      {patternType === "geometric" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <line x1="0" y1="0" x2="36" y2="36" />
-          <line x1="36" y1="0" x2="0" y2="36" />
-          <polygon points="18,6 30,18 18,30 6,18" />
-        </g>
-      )}
-      {patternType === "botanical" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <path d="M18,33 C18,22 11,16 8,10 C12,6 18,10 18,16 C18,10 24,6 28,10 C25,16 18,22 18,33 Z" />
-          <line x1="18" y1="33" x2="18" y2="14" />
-        </g>
-      )}
-      {patternType === "astrolabe" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <circle cx="18" cy="18" r="11" />
-          <circle cx="18" cy="18" r="5" />
-          <line x1="18" y1="3" x2="18" y2="33" />
-          <line x1="3" y1="18" x2="33" y2="18" />
-        </g>
-      )}
-      {patternType === "filigree" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <rect x="7" y="5" width="22" height="26" rx="11" />
-          <circle cx="18" cy="18" r="5" />
-        </g>
-      )}
-      {patternType === "horizon" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <line x1="0" y1="20" x2="36" y2="20" />
-          <path d="M2,14 Q18,8 34,14" />
-          <circle cx="18" cy="17" r="4" />
-        </g>
-      )}
-      {patternType === "minimal" && (
-        <g stroke={strokeColor} strokeWidth="1.75">
-          <rect x="8" y="8" width="20" height="20" />
-          <line x1="18" y1="2" x2="18" y2="34" strokeDasharray="2 2" />
-        </g>
-      )}
+      <path d={shape.primary} fill={dominantColor} />
+      <path
+        d={shape.accent}
+        fill={accentColor}
+        opacity={isSelected ? 0.36 : 0.2}
+      />
     </svg>
   );
 }
@@ -418,6 +437,11 @@ export function KernArtworkDetail({
 }: KernArtworkDetailProps) {
   const [currentArtwork, setCurrentArtwork] = useState<PublicArtwork>(initialArtwork);
   const [dockTargetId, setDockTargetId] = useState<string | null>(null);
+  const [hoveredDockItem, setHoveredDockItem] = useState<{
+    id: string;
+    num: string;
+    title: string;
+  } | null>(null);
   const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -527,6 +551,7 @@ export function KernArtworkDetail({
 
       pendingArtworkRef.current = targetArtwork;
       setDockTargetId(targetArtwork.id);
+      setHoveredDockItem(null);
       setDirection(dir);
       setAnimPhase("throwing-out");
     },
@@ -568,7 +593,8 @@ export function KernArtworkDetail({
         );
         anim.onfinish = () => anim.cancel();
       } else {
-        const entryX = direction === "forward" ? 56 : -56;
+        const slotStep = last.width || 96;
+        const entryX = direction === "forward" ? slotStep : -slotStep;
         const targetOpacity = Number(window.getComputedStyle(element).opacity) || 1;
         const anim = element.animate(
           [
@@ -1097,7 +1123,7 @@ export function KernArtworkDetail({
 
         </main>
 
-        {/* ─── 3. Bottom Circular Exhibition Index Dock (kern.inc-inspired micro-grid stage) ─── */}
+        {/* ─── 3. Bottom Organic Pigment & Atelier Scale Dock ─── */}
         <footer
           className="relative w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-sm select-none overflow-hidden"
           style={{
@@ -1106,19 +1132,41 @@ export function KernArtworkDetail({
             backgroundSize: "8px 8px",
           }}
         >
-          {/* Center index needle pointing to the active artwork mark */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 flex flex-col items-center z-10"
-          >
-            <span className="w-px h-3.5 bg-accent" />
+          {/* Centered preview caption & vertical needle locked to exact 50% horizontal center */}
+          <div className="pointer-events-none relative flex flex-col items-center justify-center pt-2.5 pb-1">
+            <span
+              aria-live="polite"
+              className={`max-w-[70vw] truncate font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                hoveredDockItem ? "text-ink" : "text-text-muted"
+              }`}
+            >
+              {hoveredDockItem
+                ? `№ ${hoveredDockItem.num} — ${hoveredDockItem.title}`
+                : `№ ${String(dockActiveIndex + 1).padStart(2, "0")} / ${totalFormatted}`}
+            </span>
+            <span aria-hidden="true" className="mt-1.5 w-px h-3 bg-accent" />
           </div>
 
           <nav
             role="tablist"
-            aria-label="Exhibition artwork index"
-            className="w-full flex items-center justify-center gap-7 sm:gap-10 lg:gap-14 pt-6 pb-5 px-4 [mask-image:linear-gradient(to_right,transparent,black_32px,black_calc(100%-32px),transparent)]"
+            aria-label="Exhibition artwork pigment index"
+            onMouseLeave={() => setHoveredDockItem(null)}
+            className="dock-atelier-track relative w-full h-[74px] sm:h-[82px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
           >
+            {/* Subtle atelier ruler baseline & minor graduation ticks */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-2.5 border-b border-ink/15"
+            >
+              <div
+                className="w-full h-1.5 mt-1"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(to right, rgba(28, 25, 23, 0.15) 0 1px, transparent 1px 12px)",
+                }}
+              />
+            </div>
+
             {dockWindow.map(({ index, offset }) => {
               const artwork = allArtworks[index];
               if (!artwork) return null;
@@ -1129,9 +1177,9 @@ export function KernArtworkDetail({
               const visibilityClass =
                 distance <= 2
                   ? "flex"
-                  : distance <= 4
+                  : distance === 3
                   ? "hidden sm:flex"
-                  : distance <= 5
+                  : distance === 4
                   ? "hidden lg:flex"
                   : "hidden xl:flex";
               const distanceOpacityClass = isSelected
@@ -1145,11 +1193,6 @@ export function KernArtworkDetail({
                 : "opacity-40 hover:opacity-100";
 
               const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
-              const markSize = getDockMarkSize(
-                artwork.image_width,
-                artwork.image_height,
-                isSelected
-              );
 
               return (
                 <button
@@ -1164,6 +1207,17 @@ export function KernArtworkDetail({
                   aria-selected={isSelected}
                   disabled={isNavDisabled}
                   title={`№ ${num} — ${artwork.title}`}
+                  onMouseEnter={() => {
+                    if (!isSelected) {
+                      setHoveredDockItem({ id: artwork.id, num, title: artwork.title });
+                    }
+                  }}
+                  onFocus={() => {
+                    if (!isSelected) {
+                      setHoveredDockItem({ id: artwork.id, num, title: artwork.title });
+                    }
+                  }}
+                  onBlur={() => setHoveredDockItem(null)}
                   onClick={() => {
                     if (isNavDisabled || isSelected) return;
                     triggerCardThrow(artwork, offset < 0 ? "backward" : "forward");
@@ -1173,39 +1227,50 @@ export function KernArtworkDetail({
                       ? `Current artwork № ${num} of ${totalFormatted}: ${artwork.title}`
                       : `Select № ${num}: ${artwork.title}`
                   }
-                  className={`group shrink-0 relative flex-col items-center justify-center gap-2 py-0.5 transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
+                  style={{
+                    left: `calc(50% + ${offset} * var(--dock-slot) - var(--dock-slot) / 2)`,
+                    width: "var(--dock-slot)",
+                  }}
+                  className={`group absolute top-0 bottom-0 flex-col items-center justify-end pb-0 transition-[opacity] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
                     isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer"
                   }`}
                 >
-                  {/* Proportionate monograph seal echoing the artwork's aspect ratio & pattern */}
+                  {/* Unboxed organic pigment dab */}
                   <span
-                    className={`relative block overflow-hidden rounded-[2px] transition-[transform,border-color,background-color,box-shadow] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    className={`relative block transition-[transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
-                        ? "shadow-[0_8px_22px_rgba(28,25,23,0.20)] ring-1 ring-ink/20"
-                        : "border-[1.5px] border-ink/55 bg-paper/90 group-hover:scale-[1.18] group-hover:border-ink group-hover:shadow-[0_6px_16px_rgba(28,25,23,0.14)]"
+                        ? "w-14 h-10 sm:w-16 sm:h-11 scale-105"
+                        : "w-10 h-7 sm:w-12 sm:h-9 group-hover:scale-[1.24]"
                     }`}
-                    style={{
-                      width: `${markSize.width}px`,
-                      height: `${markSize.height}px`,
-                      background: isSelected ? itemTheme.abstractBg : undefined,
-                    }}
                   >
-                    <DockPatternGlyph
-                      patternType={itemTheme.patternType}
-                      strokeColor={isSelected ? itemTheme.accentColor : "rgba(28, 25, 23, 0.82)"}
+                    <PigmentDabMark
+                      artworkKey={artwork.slug || artwork.id}
+                      dominantColor={itemTheme.dominantColor}
+                      accentColor={itemTheme.accentColor}
+                      isSelected={isSelected}
                     />
                   </span>
 
-                  {/* Subtle archival index number */}
+                  {/* Index numeral aligned directly over its ruler tick */}
                   <span
-                    className={`font-mono text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                    className={`mt-1 mb-1.5 font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
                         ? "text-ink font-semibold"
-                        : "text-ink-soft group-hover:text-ink"
+                        : "text-text-muted group-hover:text-ink"
                     }`}
                   >
-                    {isSelected ? `${num} / ${totalFormatted}` : num}
+                    {num}
                   </span>
+
+                  {/* Major graduation tick anchored to the ruler baseline */}
+                  <span
+                    aria-hidden="true"
+                    className={`w-px shrink-0 transition-[height,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                      isSelected
+                        ? "h-3 bg-accent"
+                        : "h-1.5 bg-ink/35 group-hover:h-2.5 group-hover:bg-ink"
+                    }`}
+                  />
                 </button>
               );
             })}
