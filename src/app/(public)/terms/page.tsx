@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 w-full space-y-12">
+    <div className="page-content-enter max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-16 w-full space-y-12">
       <div className="space-y-3 border-b border-border pb-8">
         <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-accent font-semibold block">
           Policies & Rights

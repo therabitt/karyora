@@ -110,7 +110,7 @@ export default async function ContactPage() {
   return (
     <div className="flex min-h-screen flex-col bg-paper text-ink">
       <EditorialPageHeader />
-      <main className="flex flex-1 items-center px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
+      <main className="page-content-enter flex flex-1 items-center px-6 py-10 sm:px-10 sm:py-12 lg:px-14">
         <section
           aria-labelledby="contact-title"
           className="mx-auto grid w-full max-w-[1260px] grid-cols-1 items-center gap-14 sm:gap-16 lg:grid-cols-[minmax(0,1.1fr)_minmax(20rem,0.82fr)] lg:gap-[8vw]"

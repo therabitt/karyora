@@ -3,6 +3,7 @@
 import React, {
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useCallback,
   useMemo,
@@ -12,13 +13,18 @@ import { getStoragePublicUrl } from "@/lib/storage/urls";
 import { getArtworkResponsiveImageSources } from "@/lib/storage/artwork-image-variants";
 import type { PublicArtwork } from "@/lib/data/artworks";
 import { PublicNavigationMenu } from "@/components/layout/PublicNavigationMenu";
+import { getArtworkWindow } from "@/lib/gallery/artwork-layout";
+import { BRUSH_STROKE_SHAPES } from "@/lib/gallery/brush-strokes";
 
 interface KernArtworkDetailProps {
   initialArtwork: PublicArtwork;
   allArtworks: PublicArtwork[];
 }
 
-const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(660px, 42vw), (min-width: 1024px) min(560px, 38vw), (min-width: 640px) min(440px, 58vw), min(340px, 78vw)";
+const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(560px, 38vw), (min-width: 1024px) min(480px, 34vw), (min-width: 640px) min(400px, 54vw), min(320px, 76vw)";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 // ─── ARTWORK STACK THEME & ABSTRACT PATTERNS ─────────────────────────────────
 // Each artwork has its own unique 3-layer identity:
@@ -311,6 +317,55 @@ function AbstractPlatePattern({ theme, itemNumber }: { theme: StackTheme; itemNu
   );
 }
 
+// ─── DOCK PAINTERLY BRUSHLINE SILHOUETTES ────────────────────────────────────
+function hashArtworkSeed(seed: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function BrushlineMark({
+  artworkKey,
+  dominantColor,
+  isSelected,
+}: {
+  artworkKey: string;
+  dominantColor: string;
+  accentColor: string;
+  isSelected: boolean;
+}) {
+  const hash = hashArtworkSeed(artworkKey);
+  const shape = BRUSH_STROKE_SHAPES[hash % BRUSH_STROKE_SHAPES.length];
+  const tiltDeg = ((hash >> 4) % 9) - 4; // -4deg .. +4deg subtle variation
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 64"
+      className="w-full h-full pointer-events-none overflow-visible"
+      style={{
+        transform: `rotate(${tiltDeg}deg)`,
+        filter: isSelected
+          ? "drop-shadow(0 5px 10px rgba(28, 25, 23, 0.20))"
+          : "drop-shadow(0 2px 3px rgba(28, 25, 23, 0.10))",
+      }}
+    >
+      {shape.wash ? (
+        <path
+          d={shape.wash}
+          fill={dominantColor}
+          fillRule="evenodd"
+          opacity={0.4}
+        />
+      ) : null}
+      <path d={shape.primary} fill={dominantColor} fillRule="evenodd" />
+    </svg>
+  );
+}
+
 // ─── CARD THROW ANIMATION STATE MACHINE ──────────────────────────────────────
 // "idle"         → cards resting at nominal angles: Rear (+6°), Mid (-10°), Front (0°)
 // "throwing-out" → all 3 cards fly offscreen in staggered trajectory (Layer 3 finishes last)
@@ -322,9 +377,17 @@ export function KernArtworkDetail({
   allArtworks,
 }: KernArtworkDetailProps) {
   const [currentArtwork, setCurrentArtwork] = useState<PublicArtwork>(initialArtwork);
+  const [dockTargetId, setDockTargetId] = useState<string | null>(null);
+  const [hoveredDockItem, setHoveredDockItem] = useState<{
+    id: string;
+    num: string;
+    title: string;
+  } | null>(null);
   const [animPhase, setAnimPhase] = useState<AnimPhase>("idle");
   const [direction, setDirection] = useState<"forward" | "backward">("forward");
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [isLightboxZoomed, setIsLightboxZoomed] = useState(false);
+  const [lightboxZoomOrigin, setLightboxZoomOrigin] = useState({ x: 50, y: 50 });
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [dynamicThemes, setDynamicThemes] = useState<Record<string, StackTheme>>({});
 
@@ -336,8 +399,8 @@ export function KernArtworkDetail({
 
   const pendingArtworkRef = useRef<PublicArtwork | null>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
-  const dockContainerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const dockItemsRef = useRef(new Map<string, HTMLButtonElement>());
+  const previousDockRectsRef = useRef<Map<string, { left: number; offset: number }> | null>(null);
   const wheelCooldownRef = useRef(false);
 
   useEffect(() => {
@@ -349,9 +412,15 @@ export function KernArtworkDetail({
 
   const currentIndex = allArtworks.findIndex((a) => a.id === currentArtwork.id);
   const activeIndex = currentIndex >= 0 ? currentIndex : 0;
+  const dockActiveId = dockTargetId ?? currentArtwork.id;
+  const dockActiveIndex = Math.max(0, allArtworks.findIndex((a) => a.id === dockActiveId));
   const totalCount = allArtworks.length;
   const itemNumber = String(activeIndex + 1).padStart(2, "0");
   const totalFormatted = String(totalCount).padStart(2, "0");
+  const dockWindow = useMemo(
+    () => getArtworkWindow(totalCount, dockActiveIndex, 15),
+    [totalCount, dockActiveIndex]
+  );
 
   const imageUrl = getStoragePublicUrl(currentArtwork.public_image_path);
   const isImageFailed = failedImages[currentArtwork.id];
@@ -398,44 +467,123 @@ export function KernArtworkDetail({
     });
   }, [activeIndex, allArtworks, totalCount]);
 
-  const scrollToActiveThumb = useCallback((index: number, smooth = true) => {
-    const container = dockContainerRef.current;
-    const target = itemRefs.current[index];
-    if (container && target) {
-      const containerCenter = container.clientWidth / 2;
-      const targetCenter = target.offsetLeft + target.clientWidth / 2;
-      const targetScroll = Math.max(0, targetCenter - containerCenter);
-      container.scrollTo({ left: targetScroll, behavior: smooth ? "smooth" : "instant" });
-    }
-  }, []);
-
   // ─── CARD THROW NAVIGATION CONTROLLER ──────────────────────────────────────
   // Navigation is disabled during active transitions to prevent inconsistent artwork states.
   const isNavDisabled = animPhase !== "idle";
 
   const triggerCardThrow = useCallback(
-    (targetArtwork: PublicArtwork, newIndex: number, dir: "forward" | "backward") => {
+    (targetArtwork: PublicArtwork, dir: "forward" | "backward") => {
       if (isNavDisabled || targetArtwork.id === currentArtwork.id) return;
 
+      if (!reducedMotion) {
+        const previousRects = new Map<string, { left: number; offset: number }>();
+        dockItemsRef.current.forEach((element, id) => {
+          element.getAnimations().forEach((anim) => anim.cancel());
+          const rect = element.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            previousRects.set(id, {
+              left: rect.left,
+              offset: Number(element.dataset.dockOffset ?? "0"),
+            });
+          }
+        });
+        previousDockRectsRef.current = previousRects;
+      } else {
+        previousDockRectsRef.current = null;
+      }
+
       pendingArtworkRef.current = targetArtwork;
+      setDockTargetId(targetArtwork.id);
+      setHoveredDockItem(null);
       setDirection(dir);
       setAnimPhase("throwing-out");
-      scrollToActiveThumb(newIndex, true);
     },
-    [isNavDisabled, currentArtwork.id, scrollToActiveThumb]
+    [isNavDisabled, currentArtwork.id, reducedMotion]
   );
 
+  useIsomorphicLayoutEffect(() => {
+    const previousRects = previousDockRectsRef.current;
+    if (!previousRects) return;
+    previousDockRectsRef.current = null;
+
+    if (reducedMotion) return;
+
+    const easing = "cubic-bezier(0.4, 0, 0.2, 1)";
+    const duration = 580;
+
+    dockItemsRef.current.forEach((element, id) => {
+      const last = element.getBoundingClientRect();
+      if (last.width <= 0 || last.height <= 0) return;
+
+      const first = previousRects.get(id);
+      const currentOffset = Number(element.dataset.dockOffset ?? "0");
+      const crossedLoopSeam = first
+        ? direction === "forward"
+          ? currentOffset > first.offset
+          : currentOffset < first.offset
+        : true;
+
+      if (first && !crossedLoopSeam) {
+        const dx = first.left - last.left;
+        if (Math.abs(dx) < 0.5) return;
+
+        const anim = element.animate(
+          [
+            { transform: `translate3d(${dx}px, 0, 0)` },
+            { transform: "translate3d(0, 0, 0)" },
+          ],
+          { duration, easing, fill: "both" }
+        );
+        anim.onfinish = () => anim.cancel();
+      } else {
+        const slotStep = last.width || 96;
+        const entryX = direction === "forward" ? slotStep : -slotStep;
+        const targetOpacity = Number(window.getComputedStyle(element).opacity) || 1;
+        const anim = element.animate(
+          [
+            { transform: `translate3d(${entryX}px, 0, 0)`, opacity: 0 },
+            { transform: "translate3d(0, 0, 0)", opacity: targetOpacity },
+          ],
+          { duration, easing, fill: "both" }
+        );
+        anim.onfinish = () => anim.cancel();
+      }
+    });
+  }, [dockActiveIndex, direction, reducedMotion]);
+
+  const closeLightbox = useCallback(() => {
+    setIsLightboxOpen(false);
+    setIsLightboxZoomed(false);
+  }, []);
+
+  const navigateInLightbox = useCallback((targetArtwork: PublicArtwork) => {
+    setIsLightboxZoomed(false);
+    setLightboxZoomOrigin({ x: 50, y: 50 });
+    setCurrentArtwork(targetArtwork);
+    window.history.pushState(null, "", `/artworks/${targetArtwork.slug}`);
+  }, []);
+
   const handleNext = useCallback(() => {
-    if (totalCount <= 1 || isNavDisabled) return;
+    if (totalCount <= 1) return;
     const nextIdx = (activeIndex + 1) % totalCount;
-    triggerCardThrow(allArtworks[nextIdx], nextIdx, "forward");
-  }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
+    if (isLightboxOpen) {
+      navigateInLightbox(allArtworks[nextIdx]);
+      return;
+    }
+    if (isNavDisabled) return;
+    triggerCardThrow(allArtworks[nextIdx], "forward");
+  }, [activeIndex, allArtworks, isLightboxOpen, isNavDisabled, navigateInLightbox, totalCount, triggerCardThrow]);
 
   const handlePrev = useCallback(() => {
-    if (totalCount <= 1 || isNavDisabled) return;
+    if (totalCount <= 1) return;
     const prevIdx = (activeIndex - 1 + totalCount) % totalCount;
-    triggerCardThrow(allArtworks[prevIdx], prevIdx, "backward");
-  }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
+    if (isLightboxOpen) {
+      navigateInLightbox(allArtworks[prevIdx]);
+      return;
+    }
+    if (isNavDisabled) return;
+    triggerCardThrow(allArtworks[prevIdx], "backward");
+  }, [activeIndex, allArtworks, isLightboxOpen, isNavDisabled, navigateInLightbox, totalCount, triggerCardThrow]);
 
   // ─── ANIMATION SYNCHRONIZATION WITH onAnimationEnd ─────────────────────────
   // Front card (Layer 3) finishes last in both exit and enter phases.
@@ -452,6 +600,7 @@ export function KernArtworkDetail({
           window.history.pushState(null, "", `/artworks/${pendingArtworkRef.current.slug}`);
           pendingArtworkRef.current = null;
         }
+        setDockTargetId(null);
         setAnimPhase("throwing-in");
       } else if (animPhase === "throwing-in") {
         // Incoming phase complete: cards have settled into resting formation
@@ -464,7 +613,7 @@ export function KernArtworkDetail({
   // Safety fallback in case browser tab is backgrounded and animation events are throttled
   useEffect(() => {
     if (animPhase === "idle") return;
-    const maxSafetyDuration = reducedMotion ? 350 : 750;
+    const maxSafetyDuration = reducedMotion ? 350 : 1250;
     const timer = setTimeout(() => {
       if (animPhase === "throwing-out") {
         if (pendingArtworkRef.current) {
@@ -472,6 +621,7 @@ export function KernArtworkDetail({
           window.history.pushState(null, "", `/artworks/${pendingArtworkRef.current.slug}`);
           pendingArtworkRef.current = null;
         }
+        setDockTargetId(null);
         setAnimPhase("throwing-in");
       } else if (animPhase === "throwing-in") {
         setAnimPhase("idle");
@@ -481,13 +631,6 @@ export function KernArtworkDetail({
     return () => clearTimeout(timer);
   }, [animPhase, reducedMotion]);
 
-  // Initial thumb scroll
-  useEffect(() => {
-    scrollToActiveThumb(activeIndex, false);
-    const t = setTimeout(() => scrollToActiveThumb(activeIndex, false), 80);
-    return () => clearTimeout(t);
-  }, [activeIndex, scrollToActiveThumb]);
-
   // Wheel → next/prev (locked during transition)
   const handleWheel = useCallback(
     (e: React.WheelEvent) => {
@@ -496,7 +639,7 @@ export function KernArtworkDetail({
         if (e.deltaY > 0 || e.deltaX > 0) handleNext();
         else handlePrev();
         wheelCooldownRef.current = true;
-        setTimeout(() => { wheelCooldownRef.current = false; }, 550);
+        setTimeout(() => { wheelCooldownRef.current = false; }, 850);
       }
     },
     [handleNext, handlePrev, isLightboxOpen, isNavDisabled]
@@ -508,7 +651,7 @@ export function KernArtworkDetail({
       if (e.defaultPrevented || isNavDisabled) return;
       const tag = document.activeElement?.tagName.toLowerCase();
       if (tag === "input" || tag === "textarea") return;
-      if (e.key === "Escape" && isLightboxOpen) setIsLightboxOpen(false);
+      if (e.key === "Escape" && isLightboxOpen) closeLightbox();
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
         handleNext();
@@ -519,7 +662,7 @@ export function KernArtworkDetail({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleNext, handlePrev, isLightboxOpen, isNavDisabled]);
+  }, [closeLightbox, handleNext, handlePrev, isLightboxOpen, isNavDisabled]);
 
   // Lock body scroll when lightbox is open
   useEffect(() => {
@@ -538,57 +681,57 @@ export function KernArtworkDetail({
 
   const getLayer1Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 180ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 220ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-rear-fwd 270ms cubic-bezier(0.4, 0, 1, 1) 0ms forwards"
-        : "throw-out-rear-bwd 270ms cubic-bezier(0.4, 0, 1, 1) 0ms forwards";
+        ? "throw-out-rear-fwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both"
+        : "throw-out-rear-bwd 480ms cubic-bezier(0.4, 0, 0.2, 1) 0ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-rear-fwd 360ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 0ms forwards"
-        : "throw-in-rear-bwd 360ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 0ms forwards";
+        ? "throw-in-rear-fwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both"
+        : "throw-in-rear-bwd 680ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both";
     }
     return "none";
   };
 
   const getLayer2Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 180ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 220ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 220ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 260ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-mid-fwd 290ms cubic-bezier(0.4, 0, 1, 1) 35ms forwards"
-        : "throw-out-mid-bwd 290ms cubic-bezier(0.4, 0, 1, 1) 35ms forwards";
+        ? "throw-out-mid-fwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both"
+        : "throw-out-mid-bwd 520ms cubic-bezier(0.4, 0, 0.2, 1) 40ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-mid-fwd 380ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 45ms forwards"
-        : "throw-in-mid-bwd 380ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 45ms forwards";
+        ? "throw-in-mid-fwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both"
+        : "throw-in-mid-bwd 740ms cubic-bezier(0.22, 1, 0.36, 1) 50ms both";
     }
     return "none";
   };
 
   const getLayer3Animation = () => {
     if (reducedMotion) {
-      if (animPhase === "throwing-out") return "throw-fade-out 200ms ease forwards";
-      if (animPhase === "throwing-in") return "throw-fade-in 240ms ease forwards";
+      if (animPhase === "throwing-out") return "throw-fade-out 240ms ease both";
+      if (animPhase === "throwing-in") return "throw-fade-in 280ms ease both";
       return "none";
     }
     if (animPhase === "throwing-out") {
       return isFwd
-        ? "throw-out-front-fwd 310ms cubic-bezier(0.4, 0, 1, 1) 75ms forwards"
-        : "throw-out-front-bwd 310ms cubic-bezier(0.4, 0, 1, 1) 75ms forwards";
+        ? "throw-out-front-fwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both"
+        : "throw-out-front-bwd 560ms cubic-bezier(0.4, 0, 0.2, 1) 80ms both";
     }
     if (animPhase === "throwing-in") {
       return isFwd
-        ? "throw-in-front-fwd 400ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 90ms forwards"
-        : "throw-in-front-bwd 400ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 90ms forwards";
+        ? "throw-in-front-fwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both"
+        : "throw-in-front-bwd 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both";
     }
     return "none";
   };
@@ -598,19 +741,19 @@ export function KernArtworkDetail({
     if (reducedMotion) {
       return {
         opacity: animPhase === "throwing-out" ? 0 : 1,
-        transition: "opacity 160ms ease",
+        transition: "opacity 200ms ease",
       };
     }
     if (animPhase === "throwing-out") {
       return {
         opacity: 0,
-        transform: "translateY(4px)",
-        transition: "opacity 160ms ease, transform 160ms ease",
+        transform: "translateY(6px)",
+        transition: "opacity 240ms cubic-bezier(0.4, 0, 0.2, 1), transform 240ms cubic-bezier(0.4, 0, 0.2, 1)",
       };
     }
     if (animPhase === "throwing-in") {
       return {
-        animation: "kern-meta-reveal 320ms cubic-bezier(0.18, 1.15, 0.32, 1.0) 80ms forwards",
+        animation: "kern-meta-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both",
       };
     }
     return {
@@ -633,71 +776,82 @@ export function KernArtworkDetail({
           100% { opacity: 1; }
         }
 
-        /* ── FORWARD: Outgoing cards thrown LEFT ── */
+        /* ── FORWARD: Outgoing cards glided LEFT ── */
         @keyframes throw-out-rear-fwd {
           0%   { transform: rotate(6deg) scale(1.01); opacity: 1; }
-          100% { transform: translate3d(-105vw, -12px, 0) rotate(-18deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-70vw, -8px, 0) rotate(-12deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-mid-fwd {
           0%   { transform: rotate(-10deg) scale(1.02); opacity: 1; }
-          100% { transform: translate3d(-112vw, 20px, 0) rotate(-26deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-74vw, 12px, 0) rotate(-16deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-front-fwd {
           0%   { transform: rotate(0deg) scale(1); opacity: 1; }
-          100% { transform: translate3d(-120vw, 8px, 0) rotate(-14deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(-78vw, 6px, 0) rotate(-8deg) scale(0.96); opacity: 0; }
         }
 
-        /* ── FORWARD: Incoming cards entered from RIGHT with overshoot ── */
+        /* ── FORWARD: Incoming cards entered from RIGHT with graceful deceleration ── */
         @keyframes throw-in-rear-fwd {
-          0%   { transform: translate3d(105vw, 18px, 0) rotate(22deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(70vw, 12px, 0) rotate(14deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(6deg) scale(1.01); opacity: 1; }
         }
         @keyframes throw-in-mid-fwd {
-          0%   { transform: translate3d(112vw, -14px, 0) rotate(16deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(74vw, -10px, 0) rotate(10deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(-10deg) scale(1.02); opacity: 1; }
         }
         @keyframes throw-in-front-fwd {
-          0%   { transform: translate3d(120vw, -10px, 0) rotate(8deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(78vw, -6px, 0) rotate(6deg) scale(0.96); opacity: 0; }
           100% { transform: rotate(0deg) scale(1); opacity: 1; }
         }
 
-        /* ── BACKWARD: Outgoing cards thrown RIGHT ── */
+        /* ── BACKWARD: Outgoing cards glided RIGHT ── */
         @keyframes throw-out-rear-bwd {
           0%   { transform: rotate(6deg) scale(1.01); opacity: 1; }
-          100% { transform: translate3d(105vw, -12px, 0) rotate(22deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(70vw, -8px, 0) rotate(14deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-mid-bwd {
           0%   { transform: rotate(-10deg) scale(1.02); opacity: 1; }
-          100% { transform: translate3d(112vw, 20px, 0) rotate(18deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(74vw, 12px, 0) rotate(12deg) scale(0.95); opacity: 0; }
         }
         @keyframes throw-out-front-bwd {
           0%   { transform: rotate(0deg) scale(1); opacity: 1; }
-          100% { transform: translate3d(120vw, 8px, 0) rotate(14deg) scale(0.92); opacity: 0; }
+          100% { transform: translate3d(78vw, 6px, 0) rotate(8deg) scale(0.96); opacity: 0; }
         }
 
-        /* ── BACKWARD: Incoming cards entered from LEFT with overshoot ── */
+        /* ── BACKWARD: Incoming cards entered from LEFT with graceful deceleration ── */
         @keyframes throw-in-rear-bwd {
-          0%   { transform: translate3d(-105vw, 18px, 0) rotate(-18deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-70vw, 12px, 0) rotate(-12deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(6deg) scale(1.01); opacity: 1; }
         }
         @keyframes throw-in-mid-bwd {
-          0%   { transform: translate3d(-112vw, -14px, 0) rotate(-24deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-74vw, -10px, 0) rotate(-16deg) scale(0.95); opacity: 0; }
           100% { transform: rotate(-10deg) scale(1.02); opacity: 1; }
         }
         @keyframes throw-in-front-bwd {
-          0%   { transform: translate3d(-120vw, -10px, 0) rotate(-8deg) scale(0.88); opacity: 0; }
+          0%   { transform: translate3d(-78vw, -6px, 0) rotate(-6deg) scale(0.96); opacity: 0; }
           100% { transform: rotate(0deg) scale(1); opacity: 1; }
         }
 
         /* ── Metadata reveal ── */
         @keyframes kern-meta-reveal {
-          0%   { opacity: 0; transform: translateY(10px); }
+          0%   { opacity: 0; transform: translateY(8px); }
           100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Lightbox entrance & image transition ── */
+        @keyframes lightbox-enter {
+          0%   { opacity: 0; }
+          100% { opacity: 1; }
+        }
+        @keyframes lightbox-image-enter {
+          0%   { opacity: 0; transform: scale(0.985); }
+          100% { opacity: 1; transform: scale(1); }
         }
       `}</style>
 
       {/* Main Exhibition Shell with horizontal overflow clipped to protect mobile/desktop */}
       <div
+        data-lenis-prevent
         onWheel={handleWheel}
         className="relative w-full min-h-screen lg:h-screen lg:max-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
       >
@@ -710,7 +864,7 @@ export function KernArtworkDetail({
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
-        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-0 items-center lg:items-stretch overflow-x-clip">
+        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-8 xl:gap-12 items-center lg:items-stretch overflow-x-clip">
 
           {/* ── MOBILE: Title shown at top ── */}
           <div className="lg:hidden w-full text-center">
@@ -724,12 +878,13 @@ export function KernArtworkDetail({
 
           {/* ══ LEFT COLUMN: Karyora Editorial Wordmark ══ */}
           <div className="hidden lg:flex flex-col items-start justify-center pl-0">
-            <span
-              className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none select-none pointer-events-none"
-              aria-hidden="true"
+            <Link
+              href="/"
+              aria-label="Karyora home"
+              className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] hover:text-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs"
             >
               Karyora
-            </span>
+            </Link>
           </div>
 
           {/* ══ CENTER COLUMN: Triple-Card Stack with Physical Throw Motion ══ */}
@@ -751,7 +906,7 @@ export function KernArtworkDetail({
                   border: "1px solid rgba(0,0,0,0.08)",
                   boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
                   animation: getLayer1Animation(),
-                  transition: animPhase === "idle" ? "background-color 500ms ease" : "none",
+                  transition: animPhase === "idle" ? "background-color 340ms cubic-bezier(0.4, 0, 0.2, 1)" : "none",
                 }}
               />
 
@@ -797,7 +952,7 @@ export function KernArtworkDetail({
                   shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)]
                   group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)]
                   group-hover:scale-[1.012]
-                  transition-shadow,transform duration-350 ease-out
+                  transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.78,0.22,1)]
                 `}
                 style={{
                   zIndex: 2,
@@ -830,7 +985,7 @@ export function KernArtworkDetail({
                         }
                       }}
                       onError={() => handleImageError(currentArtwork.id)}
-                      className="block max-h-[48vh] sm:max-h-[52vh] lg:max-h-[54vh] xl:max-h-[60vh] max-w-[min(340px,78vw)] sm:max-w-[min(440px,58vw)] lg:max-w-[min(560px,38vw)] xl:max-w-[min(660px,42vw)] w-auto h-auto object-contain select-none"
+                      className="block max-h-[42vh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-[min(320px,76vw)] sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] w-auto h-auto object-contain select-none"
                     />
                   ) : (
                     <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
@@ -944,122 +1099,158 @@ export function KernArtworkDetail({
 
         </main>
 
-        {/* ─── 3. Bottom Interactive Carousel Dock ─── */}
-        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-md pt-2.5 pb-3.5 select-none">
-          <div className="w-full">
-            {/* Prev / label / Next row */}
-            <div className="max-w-[1600px] mx-auto px-6 sm:px-10 flex items-center justify-between pb-2 text-[10px] font-mono uppercase tracking-[0.22em] text-text-muted">
-              <button
-                type="button"
-                onClick={handlePrev}
-                disabled={isNavDisabled || totalCount <= 1}
-                aria-label="Previous artwork"
-                className={`transition-colors flex items-center gap-1.5 py-1 px-2 ${
-                  isNavDisabled
-                    ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-accent cursor-pointer"
-                }`}
-              >
-                <span>←</span>
-                <span className="hidden sm:inline">Prev</span>
-              </button>
+        {/* ─── 3. Bottom Organic Pigment & Atelier Scale Dock ─── */}
+        <footer
+          className="relative w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-sm select-none overflow-hidden"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(28, 25, 23, 0.14) 0.75px, transparent 0.75px)",
+            backgroundSize: "8px 8px",
+          }}
+        >
+          {/* Centered preview caption & vertical needle locked to exact 50% horizontal center */}
+          <div className="pointer-events-none relative flex flex-col items-center justify-center pt-2.5 pb-1">
+            <span
+              aria-live="polite"
+              className={`max-w-[70vw] truncate font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                hoveredDockItem ? "text-ink" : "text-text-muted"
+              }`}
+            >
+              {hoveredDockItem
+                ? `№ ${hoveredDockItem.num} — ${hoveredDockItem.title}`
+                : `№ ${String(dockActiveIndex + 1).padStart(2, "0")} / ${totalFormatted}`}
+            </span>
+            <span aria-hidden="true" className="mt-1.5 w-px h-3 bg-accent" />
+          </div>
 
-              <div className="flex items-center gap-2.5 text-border-strong font-medium tracking-[0.22em]">
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                <span>Select artwork to explore</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={isNavDisabled || totalCount <= 1}
-                aria-label="Next artwork"
-                className={`transition-colors flex items-center gap-1.5 py-1 px-2 ${
-                  isNavDisabled
-                    ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-accent cursor-pointer"
-                }`}
-              >
-                <span className="hidden sm:inline">Next</span>
-                <span>→</span>
-              </button>
+          <nav
+            role="tablist"
+            aria-label="Exhibition artwork pigment index"
+            onMouseLeave={() => setHoveredDockItem(null)}
+            className="[--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
+          >
+            {/* Subtle atelier ruler baseline & minor graduation ticks */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-2.5 border-b border-ink/15"
+            >
+              <div
+                className="w-full h-1.5 mt-1"
+                style={{
+                  backgroundImage:
+                    "repeating-linear-gradient(to right, rgba(28, 25, 23, 0.15) 0 1px, transparent 1px 12px)",
+                }}
+              />
             </div>
 
-            {/* Horizontally scrollable artwork strip */}
-            <div
-              ref={dockContainerRef}
-              role="tablist"
-              aria-label="Exhibition artwork carousel"
-              className="relative flex items-center gap-3 sm:gap-4 overflow-x-auto py-1.5 scrollbar-none"
-            >
-              <div className="shrink-0 w-[calc(50vw-110px)]" aria-hidden="true" />
+            {dockWindow.map(({ index, offset }) => {
+              const artwork = allArtworks[index];
+              if (!artwork) return null;
 
-              {allArtworks.map((artwork, idx) => {
-                const isSelected = artwork.id === currentArtwork.id;
-                const num = String(idx + 1).padStart(2, "0");
-                const thumbUrl = getStoragePublicUrl(artwork.public_image_path);
-                const thumbSources = getArtworkResponsiveImageSources(
-                  artwork.public_image_path,
-                  artwork.image_width ?? 1600,
-                  artwork.image_height ?? 1200,
-                );
-                const thumbFailed = failedImages[artwork.id];
-                return (
-                  <button
-                    key={artwork.id}
-                    ref={(el) => { itemRefs.current[idx] = el; }}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    disabled={isNavDisabled}
-                    onClick={() => {
-                      if (isNavDisabled || artwork.id === currentArtwork.id) return;
-                      const dir = idx > activeIndex ? "forward" : "backward";
-                      triggerCardThrow(artwork, idx, dir);
-                    }}
-                    aria-label={`Select № ${num}: ${artwork.title}`}
-                    className={`group shrink-0 relative flex items-center gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xs transition-all duration-200 border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                      isNavDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                    } ${
+              const isSelected = offset === 0;
+              const num = String(index + 1).padStart(2, "0");
+              const distance = Math.abs(offset);
+              const visibilityClass =
+                distance <= 2
+                  ? "flex"
+                  : distance === 3
+                  ? "hidden sm:flex"
+                  : distance === 4
+                  ? "hidden lg:flex"
+                  : "hidden xl:flex";
+              const distanceOpacityClass = isSelected
+                ? "opacity-100"
+                : distance === 1
+                ? "opacity-85 hover:opacity-100"
+                : distance === 2
+                ? "opacity-70 hover:opacity-100"
+                : distance <= 4
+                ? "opacity-55 hover:opacity-100"
+                : "opacity-40 hover:opacity-100";
+
+              const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
+
+              return (
+                <button
+                  key={artwork.id}
+                  ref={(node) => {
+                    if (node) dockItemsRef.current.set(artwork.id, node);
+                    else dockItemsRef.current.delete(artwork.id);
+                  }}
+                  data-dock-offset={offset}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  disabled={isNavDisabled}
+                  title={`№ ${num} — ${artwork.title}`}
+                  onMouseEnter={() => {
+                    if (!isSelected) {
+                      setHoveredDockItem({ id: artwork.id, num, title: artwork.title });
+                    }
+                  }}
+                  onFocus={() => {
+                    if (!isSelected) {
+                      setHoveredDockItem({ id: artwork.id, num, title: artwork.title });
+                    }
+                  }}
+                  onBlur={() => setHoveredDockItem(null)}
+                  onClick={() => {
+                    if (isNavDisabled || isSelected) return;
+                    triggerCardThrow(artwork, offset < 0 ? "backward" : "forward");
+                  }}
+                  aria-label={
+                    isSelected
+                      ? `Current artwork № ${num} of ${totalFormatted}: ${artwork.title}`
+                      : `Select № ${num}: ${artwork.title}`
+                  }
+                  style={{
+                    left: `calc(50% + ${offset - 0.5} * var(--dock-slot))`,
+                    width: "var(--dock-slot)",
+                  }}
+                  className={`group absolute top-0 bottom-0 flex-col items-center justify-end pb-0 transition-[opacity] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
+                    isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer"
+                  }`}
+                >
+                  {/* Unboxed painterly brushline mark */}
+                  <span
+                    className={`relative block transition-[transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
                       isSelected
-                        ? "bg-ink text-surface border-ink shadow-lg scale-105 z-10"
-                        : "bg-surface text-ink-soft border-border hover:border-border-strong hover:bg-surface-muted/60"
+                        ? "w-16 h-10 sm:w-20 sm:h-12 scale-105"
+                        : "w-12 h-8 sm:w-16 sm:h-10 group-hover:scale-[1.24]"
                     }`}
                   >
-                    {/* Thumbnail with subtle hover-zoom on the image only */}
-                    <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-2xs overflow-hidden shrink-0 border border-black/10 bg-surface-muted inline-flex items-center justify-center">
-                      {thumbUrl && !thumbFailed ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={thumbSources.src ?? thumbUrl}
-                          srcSet={thumbSources.srcSet}
-                          sizes="32px"
-                          width={64}
-                          height={64}
-                          loading="lazy"
-                          fetchPriority="low"
-                          decoding="async"
-                          alt=""
-                          onError={() => handleImageError(artwork.id)}
-                          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.08]"
-                        />
-                      ) : (
-                        <span className="w-2 h-2 rounded-full bg-accent/60" />
-                      )}
-                    </span>
-                    <span className="font-mono text-xs sm:text-sm tracking-wider font-semibold">{num}</span>
-                    <span className={`text-xs sm:text-sm font-artwork-title max-w-[140px] truncate hidden md:inline-block ${isSelected ? "text-surface" : "text-ink group-hover:text-accent"}`}>
-                      {artwork.title}
-                    </span>
-                    {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-accent ml-0.5 shrink-0" />}
-                  </button>
-                );
-              })}
+                    <BrushlineMark
+                      artworkKey={artwork.slug || artwork.id}
+                      dominantColor={itemTheme.dominantColor}
+                      accentColor={itemTheme.accentColor}
+                      isSelected={isSelected}
+                    />
+                  </span>
 
-              <div className="shrink-0 w-[calc(50vw-110px)]" aria-hidden="true" />
-            </div>
-          </div>
+                  {/* Index numeral aligned directly over its ruler tick */}
+                  <span
+                    className={`mt-1 mb-1.5 font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                      isSelected
+                        ? "text-ink font-semibold"
+                        : "text-text-muted group-hover:text-ink"
+                    }`}
+                  >
+                    {num}
+                  </span>
+
+                  {/* Major graduation tick anchored to the ruler baseline */}
+                  <span
+                    aria-hidden="true"
+                    className={`w-px shrink-0 transition-[height,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                      isSelected
+                        ? "h-3 bg-accent"
+                        : "h-1.5 bg-ink/35 group-hover:h-2.5 group-hover:bg-ink"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </nav>
         </footer>
 
         {/* ─── 4. Fullscreen Lightbox ─── */}
@@ -1068,64 +1259,121 @@ export function KernArtworkDetail({
             role="dialog"
             aria-modal="true"
             aria-label={`Full resolution view: ${currentArtwork.title}`}
-            className="fixed inset-0 z-50 bg-ink/95 backdrop-blur-md flex flex-col justify-between p-4 sm:p-8 animate-in fade-in duration-200"
+            onClick={closeLightbox}
+            style={{
+              animation: reducedMotion
+                ? "none"
+                : "lightbox-enter 260ms cubic-bezier(0.4, 0, 0.2, 1) both",
+            }}
+            className="fixed inset-0 z-[200] bg-[#141210] text-paper flex flex-col justify-between p-4 sm:p-8 select-none"
           >
-            <div className="flex items-center justify-between text-white/80">
-              <div className="flex items-center gap-3">
-                <span className="font-mono text-xs uppercase tracking-widest text-accent font-semibold">
-                  № {itemNumber} of {totalFormatted}
+            {/* Top header bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-between gap-4 shrink-0"
+            >
+              <div className="flex items-baseline gap-3 min-w-0">
+                <span className="font-mono text-xs tabular-nums text-accent font-semibold shrink-0">
+                  № {itemNumber} / {totalFormatted}
                 </span>
-                <span className="text-white/40">/</span>
-                <span className="font-artwork-title text-xl text-white">{currentArtwork.title}</span>
+                <span className="text-paper/30 shrink-0" aria-hidden="true">/</span>
+                <span className="font-artwork-title text-xl sm:text-2xl text-paper truncate">
+                  {currentArtwork.title}
+                </span>
               </div>
+
               <button
                 type="button"
-                onClick={() => setIsLightboxOpen(false)}
+                onClick={closeLightbox}
                 aria-label="Close fullscreen view"
-                className="p-2 text-white/70 hover:text-white transition-colors cursor-pointer text-sm font-mono uppercase tracking-wider flex items-center gap-1.5"
+                className="shrink-0 inline-flex items-center gap-2 py-2 px-3 rounded-xs text-xs font-sans text-paper/80 hover:text-paper hover:bg-white/10 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span>Close</span>
                 <span aria-hidden="true">✕</span>
               </button>
             </div>
 
-            <div className="flex-1 flex items-center justify-center overflow-hidden my-4">
+            {/* Center high-resolution artwork stage (click backdrop to close, click image to zoom/inspect) */}
+            <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden my-4 cursor-zoom-out">
               {imageUrl && !isImageFailed ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={currentResponsiveSources.src ?? imageUrl}
-                  srcSet={currentResponsiveSources.srcSet}
-                  sizes="100vw"
-                  width={currentArtwork.image_width ?? 1600}
-                  height={currentArtwork.image_height ?? 1200}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  alt={currentArtwork.alt_text || currentArtwork.title}
-                  className="max-w-full max-h-[82vh] object-contain rounded-xs shadow-2xl select-none"
-                />
+                <div
+                  key={currentArtwork.id}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!isLightboxZoomed) {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                      const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                      setLightboxZoomOrigin({ x, y });
+                    }
+                    setIsLightboxZoomed((prev) => !prev);
+                  }}
+                  onMouseMove={(e) => {
+                    if (!isLightboxZoomed) return;
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                    setLightboxZoomOrigin({ x, y });
+                  }}
+                  style={{
+                    animation: reducedMotion
+                      ? "none"
+                      : "lightbox-image-enter 340ms cubic-bezier(0.4, 0, 0.2, 1) both",
+                  }}
+                  className={`relative max-w-full max-h-full flex items-center justify-center ${
+                    isLightboxZoomed ? "cursor-zoom-out" : "cursor-zoom-in"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={currentResponsiveSources.src ?? imageUrl}
+                    srcSet={currentResponsiveSources.srcSet}
+                    sizes="100vw"
+                    width={currentArtwork.image_width ?? 1600}
+                    height={currentArtwork.image_height ?? 1200}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    alt={currentArtwork.alt_text || currentArtwork.title}
+                    style={{
+                      transformOrigin: `${lightboxZoomOrigin.x}% ${lightboxZoomOrigin.y}%`,
+                      transform: isLightboxZoomed ? "scale(1.85)" : "scale(1)",
+                    }}
+                    className="max-w-full max-h-[78vh] object-contain rounded-[2px] shadow-[0_24px_64px_rgba(0,0,0,0.65)] transition-transform duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] select-none"
+                  />
+                </div>
               ) : null}
             </div>
 
-            <div className="flex items-center justify-between text-xs font-mono text-white/70">
+            {/* Bottom controls bar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center justify-between gap-4 shrink-0 text-xs font-sans text-paper/80"
+            >
               <button
                 type="button"
                 onClick={handlePrev}
                 disabled={totalCount <= 1}
-                className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer py-1 px-3 border border-white/20 rounded-xs disabled:opacity-40"
+                className="inline-flex items-center gap-2 py-2 px-3 rounded-xs border border-paper/20 hover:border-paper/60 hover:text-paper transition-[color,border-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span>← Previous</span>
+                <span aria-hidden="true">←</span>
+                <span>Previous</span>
               </button>
-              <span className="text-[11px] text-white/50 tracking-wider">
-                Press [ESC] to exit · [← / →] to navigate
+
+              <span className="hidden sm:inline text-[11px] font-mono text-paper/55 tracking-wide text-center">
+                {isLightboxZoomed
+                  ? "Move cursor to inspect · Click artwork to reset zoom"
+                  : "Esc to close · Click artwork to zoom · ← / → to navigate"}
               </span>
+
               <button
                 type="button"
                 onClick={handleNext}
                 disabled={totalCount <= 1}
-                className="hover:text-white transition-colors flex items-center gap-2 cursor-pointer py-1 px-3 border border-white/20 rounded-xs disabled:opacity-40"
+                className="inline-flex items-center gap-2 py-2 px-3 rounded-xs border border-paper/20 hover:border-paper/60 hover:text-paper transition-[color,border-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span>Next →</span>
+                <span>Next</span>
+                <span aria-hidden="true">→</span>
               </button>
             </div>
           </div>
