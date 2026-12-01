@@ -312,6 +312,96 @@ function AbstractPlatePattern({ theme, itemNumber }: { theme: StackTheme; itemNu
   );
 }
 
+// ─── DOCK PROPORTIONATE MONOGRAPH MARK ───────────────────────────────────────
+function getDockMarkSize(
+  width: number | null | undefined,
+  height: number | null | undefined,
+  isSelected: boolean
+): { width: number; height: number } {
+  const safeW = Number.isFinite(width) && (width ?? 0) > 0 ? (width as number) : 3;
+  const safeH = Number.isFinite(height) && (height ?? 0) > 0 ? (height as number) : 4;
+  const ratio = safeW / safeH;
+  const maxW = isSelected ? 44 : 34;
+  const maxH = isSelected ? 34 : 26;
+
+  if (ratio >= maxW / maxH) {
+    return {
+      width: maxW,
+      height: Math.max(16, Math.round(maxW / ratio)),
+    };
+  }
+  return {
+    width: Math.max(16, Math.round(maxH * ratio)),
+    height: maxH,
+  };
+}
+
+function DockPatternGlyph({
+  patternType,
+  strokeColor,
+}: {
+  patternType: StackTheme["patternType"];
+  strokeColor: string;
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 36 36"
+      fill="none"
+      className="w-full h-full pointer-events-none"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      {patternType === "topographic" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <path d="M-2,10 Q12,16 20,10 T38,12" />
+          <path d="M-2,20 Q14,26 22,20 T38,22" />
+          <circle cx="18" cy="18" r="6" />
+        </g>
+      )}
+      {patternType === "geometric" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <line x1="0" y1="0" x2="36" y2="36" />
+          <line x1="36" y1="0" x2="0" y2="36" />
+          <polygon points="18,6 30,18 18,30 6,18" />
+        </g>
+      )}
+      {patternType === "botanical" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <path d="M18,33 C18,22 11,16 8,10 C12,6 18,10 18,16 C18,10 24,6 28,10 C25,16 18,22 18,33 Z" />
+          <line x1="18" y1="33" x2="18" y2="14" />
+        </g>
+      )}
+      {patternType === "astrolabe" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <circle cx="18" cy="18" r="11" />
+          <circle cx="18" cy="18" r="5" />
+          <line x1="18" y1="3" x2="18" y2="33" />
+          <line x1="3" y1="18" x2="33" y2="18" />
+        </g>
+      )}
+      {patternType === "filigree" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <rect x="7" y="5" width="22" height="26" rx="11" />
+          <circle cx="18" cy="18" r="5" />
+        </g>
+      )}
+      {patternType === "horizon" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <line x1="0" y1="20" x2="36" y2="20" />
+          <path d="M2,14 Q18,8 34,14" />
+          <circle cx="18" cy="17" r="4" />
+        </g>
+      )}
+      {patternType === "minimal" && (
+        <g stroke={strokeColor} strokeWidth="1.25">
+          <rect x="8" y="8" width="20" height="20" />
+          <line x1="18" y1="2" x2="18" y2="34" strokeDasharray="2 2" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 // ─── CARD THROW ANIMATION STATE MACHINE ──────────────────────────────────────
 // "idle"         → cards resting at nominal angles: Rear (+6°), Mid (-10°), Front (0°)
 // "throwing-out" → all 3 cards fly offscreen in staggered trajectory (Layer 3 finishes last)
@@ -355,7 +445,7 @@ export function KernArtworkDetail({
   const itemNumber = String(activeIndex + 1).padStart(2, "0");
   const totalFormatted = String(totalCount).padStart(2, "0");
   const dockWindow = useMemo(
-    () => getArtworkWindow(totalCount, dockActiveIndex, 9),
+    () => getArtworkWindow(totalCount, dockActiveIndex, 15),
     [totalCount, dockActiveIndex]
   );
 
@@ -935,103 +1025,114 @@ export function KernArtworkDetail({
 
         </main>
 
-        {/* ─── 3. Bottom Circular Exhibition Index Dock ─── */}
-        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/70 bg-paper/95 backdrop-blur-sm py-3 px-6 sm:px-10 select-none">
-          <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-4">
-            <button
-              type="button"
-              onClick={handlePrev}
-              disabled={isNavDisabled || totalCount <= 1}
-              aria-label="Previous artwork"
-              className={`shrink-0 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-2 px-2 rounded-xs text-xs font-sans text-text-muted focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                isNavDisabled || totalCount <= 1
-                  ? "opacity-35 cursor-not-allowed"
-                  : "hover:text-ink cursor-pointer"
-              }`}
-            >
-              <span aria-hidden="true">←</span>
-              <span className="hidden sm:inline">Previous</span>
-            </button>
+        {/* ─── 3. Bottom Circular Exhibition Index Dock (kern.inc-inspired micro-grid stage) ─── */}
+        <footer
+          className="relative w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-sm select-none overflow-hidden"
+          style={{
+            backgroundImage:
+              "radial-gradient(rgba(28, 25, 23, 0.14) 0.75px, transparent 0.75px)",
+            backgroundSize: "8px 8px",
+          }}
+        >
+          {/* Center index needle pointing to the active artwork mark */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 flex flex-col items-center z-10"
+          >
+            <span className="w-px h-2.5 bg-accent" />
+          </div>
 
-            {/* Circular centered index strip: artwork 1 is flanked by the last artwork on its left */}
-            <div
-              role="tablist"
-              aria-label="Exhibition artwork index"
-              className="flex items-center justify-center gap-1 sm:gap-2 min-w-0"
-            >
-              {dockWindow.map(({ index, offset }) => {
-                const artwork = allArtworks[index];
-                if (!artwork) return null;
+          <nav
+            role="tablist"
+            aria-label="Exhibition artwork index"
+            className="w-full flex items-center justify-center gap-6 sm:gap-9 lg:gap-12 pt-4 pb-3.5 px-4 [mask-image:linear-gradient(to_right,transparent,black_28px,black_calc(100%-28px),transparent)]"
+          >
+            {dockWindow.map(({ index, offset }) => {
+              const artwork = allArtworks[index];
+              if (!artwork) return null;
 
-                const isSelected = offset === 0;
-                const num = String(index + 1).padStart(2, "0");
-                const distance = Math.abs(offset);
-                const visibilityClass =
-                  distance <= 2
-                    ? "flex"
-                    : distance === 3
-                    ? "hidden sm:flex"
-                    : "hidden lg:flex";
-                const distanceOpacityClass = isSelected
-                  ? "opacity-100"
-                  : distance === 1
-                  ? "opacity-75 hover:opacity-100"
-                  : distance === 2
-                  ? "opacity-55 hover:opacity-100"
-                  : "opacity-35 hover:opacity-100";
-                const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
+              const isSelected = offset === 0;
+              const num = String(index + 1).padStart(2, "0");
+              const distance = Math.abs(offset);
+              const visibilityClass =
+                distance <= 2
+                  ? "flex"
+                  : distance <= 4
+                  ? "hidden sm:flex"
+                  : distance <= 5
+                  ? "hidden lg:flex"
+                  : "hidden xl:flex";
+              const distanceOpacityClass = isSelected
+                ? "opacity-100"
+                : distance === 1
+                ? "opacity-80 hover:opacity-100"
+                : distance === 2
+                ? "opacity-60 hover:opacity-100"
+                : distance <= 4
+                ? "opacity-45 hover:opacity-100"
+                : "opacity-30 hover:opacity-100";
 
-                return (
-                  <button
-                    key={`${artwork.id}-${offset}`}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    disabled={isNavDisabled}
-                    title={artwork.title}
-                    onClick={() => {
-                      if (isNavDisabled || isSelected) return;
-                      triggerCardThrow(artwork, offset < 0 ? "backward" : "forward");
+              const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
+              const markSize = getDockMarkSize(
+                artwork.image_width,
+                artwork.image_height,
+                isSelected
+              );
+
+              return (
+                <button
+                  key={`${artwork.id}-${offset}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  disabled={isNavDisabled}
+                  title={`№ ${num} — ${artwork.title}`}
+                  onClick={() => {
+                    if (isNavDisabled || isSelected) return;
+                    triggerCardThrow(artwork, offset < 0 ? "backward" : "forward");
+                  }}
+                  aria-label={
+                    isSelected
+                      ? `Current artwork № ${num} of ${totalFormatted}: ${artwork.title}`
+                      : `Select № ${num}: ${artwork.title}`
+                  }
+                  className={`group shrink-0 relative flex-col items-center justify-center gap-1.5 py-0.5 transition-[opacity,transform] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs ${visibilityClass} ${distanceOpacityClass} ${
+                    isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer"
+                  }`}
+                >
+                  {/* Proportionate monograph seal echoing the artwork's aspect ratio & pattern */}
+                  <span
+                    className={`relative block overflow-hidden rounded-[2px] transition-[border-color,background-color,box-shadow] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                      isSelected
+                        ? "shadow-[0_4px_12px_rgba(28,25,23,0.18)] ring-1 ring-ink/15"
+                        : "border border-ink/25 bg-paper/70 group-hover:border-ink/70"
+                    }`}
+                    style={{
+                      width: `${markSize.width}px`,
+                      height: `${markSize.height}px`,
+                      background: isSelected ? itemTheme.abstractBg : undefined,
                     }}
-                    aria-label={`Select № ${num}: ${artwork.title}`}
-                    className={`group relative flex-col items-center justify-center gap-1.5 min-w-[36px] sm:min-w-[44px] px-2 py-2 rounded-xs transition-[color,opacity,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${visibilityClass} ${distanceOpacityClass} ${
-                      isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer hover:bg-surface-muted/60"
+                  >
+                    <DockPatternGlyph
+                      patternType={itemTheme.patternType}
+                      strokeColor={isSelected ? itemTheme.accentColor : "rgba(28, 25, 23, 0.55)"}
+                    />
+                  </span>
+
+                  {/* Subtle archival index number */}
+                  <span
+                    className={`font-mono text-[10px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                      isSelected
+                        ? "text-ink font-semibold"
+                        : "text-text-muted/80 group-hover:text-ink"
                     }`}
                   >
-                    <span
-                      className={`font-mono text-xs tabular-nums transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
-                        isSelected ? "text-ink font-semibold" : "text-text-muted group-hover:text-ink"
-                      }`}
-                    >
-                      {num}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`block rounded-full transition-[width,opacity,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
-                        isSelected ? "w-5 h-[2px] bg-accent" : "w-3 h-[2px] opacity-65 group-hover:opacity-100"
-                      }`}
-                      style={isSelected ? undefined : { backgroundColor: itemTheme.dominantColor }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleNext}
-              disabled={isNavDisabled || totalCount <= 1}
-              aria-label="Next artwork"
-              className={`shrink-0 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-2 px-2 rounded-xs text-xs font-sans text-text-muted focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                isNavDisabled || totalCount <= 1
-                  ? "opacity-35 cursor-not-allowed"
-                  : "hover:text-ink cursor-pointer"
-              }`}
-            >
-              <span className="hidden sm:inline">Next</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          </div>
+                    {isSelected ? `${num} / ${totalFormatted}` : num}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </footer>
 
         {/* ─── 4. Fullscreen Lightbox ─── */}
