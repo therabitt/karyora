@@ -12,6 +12,7 @@ import { getStoragePublicUrl } from "@/lib/storage/urls";
 import { getArtworkResponsiveImageSources } from "@/lib/storage/artwork-image-variants";
 import type { PublicArtwork } from "@/lib/data/artworks";
 import { PublicNavigationMenu } from "@/components/layout/PublicNavigationMenu";
+import { getArtworkWindow } from "@/lib/gallery/artwork-layout";
 
 interface KernArtworkDetailProps {
   initialArtwork: PublicArtwork;
@@ -337,9 +338,6 @@ export function KernArtworkDetail({
 
   const pendingArtworkRef = useRef<PublicArtwork | null>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
-  const dockContainerRef = useRef<HTMLDivElement>(null);
-  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const hasCenteredInitialDockRef = useRef(false);
   const wheelCooldownRef = useRef(false);
 
   useEffect(() => {
@@ -353,10 +351,13 @@ export function KernArtworkDetail({
   const activeIndex = currentIndex >= 0 ? currentIndex : 0;
   const dockActiveId = dockTargetId ?? currentArtwork.id;
   const dockActiveIndex = Math.max(0, allArtworks.findIndex((a) => a.id === dockActiveId));
-  const dockItemNumber = String(dockActiveIndex + 1).padStart(2, "0");
   const totalCount = allArtworks.length;
   const itemNumber = String(activeIndex + 1).padStart(2, "0");
   const totalFormatted = String(totalCount).padStart(2, "0");
+  const dockWindow = useMemo(
+    () => getArtworkWindow(totalCount, dockActiveIndex, 9),
+    [totalCount, dockActiveIndex]
+  );
 
   const imageUrl = getStoragePublicUrl(currentArtwork.public_image_path);
   const isImageFailed = failedImages[currentArtwork.id];
@@ -403,44 +404,32 @@ export function KernArtworkDetail({
     });
   }, [activeIndex, allArtworks, totalCount]);
 
-  const scrollToActiveThumb = useCallback((index: number, smooth = true) => {
-    const container = dockContainerRef.current;
-    const target = itemRefs.current[index];
-    if (container && target) {
-      const containerCenter = container.clientWidth / 2;
-      const targetCenter = target.offsetLeft + target.clientWidth / 2;
-      const targetScroll = Math.max(0, targetCenter - containerCenter);
-      container.scrollTo({ left: targetScroll, behavior: smooth ? "smooth" : "instant" });
-    }
-  }, []);
-
   // ─── CARD THROW NAVIGATION CONTROLLER ──────────────────────────────────────
   // Navigation is disabled during active transitions to prevent inconsistent artwork states.
   const isNavDisabled = animPhase !== "idle";
 
   const triggerCardThrow = useCallback(
-    (targetArtwork: PublicArtwork, newIndex: number, dir: "forward" | "backward") => {
+    (targetArtwork: PublicArtwork, dir: "forward" | "backward") => {
       if (isNavDisabled || targetArtwork.id === currentArtwork.id) return;
 
       pendingArtworkRef.current = targetArtwork;
       setDockTargetId(targetArtwork.id);
       setDirection(dir);
       setAnimPhase("throwing-out");
-      scrollToActiveThumb(newIndex, !reducedMotion);
     },
-    [isNavDisabled, currentArtwork.id, reducedMotion, scrollToActiveThumb]
+    [isNavDisabled, currentArtwork.id]
   );
 
   const handleNext = useCallback(() => {
     if (totalCount <= 1 || isNavDisabled) return;
     const nextIdx = (activeIndex + 1) % totalCount;
-    triggerCardThrow(allArtworks[nextIdx], nextIdx, "forward");
+    triggerCardThrow(allArtworks[nextIdx], "forward");
   }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
 
   const handlePrev = useCallback(() => {
     if (totalCount <= 1 || isNavDisabled) return;
     const prevIdx = (activeIndex - 1 + totalCount) % totalCount;
-    triggerCardThrow(allArtworks[prevIdx], prevIdx, "backward");
+    triggerCardThrow(allArtworks[prevIdx], "backward");
   }, [activeIndex, allArtworks, totalCount, isNavDisabled, triggerCardThrow]);
 
   // ─── ANIMATION SYNCHRONIZATION WITH onAnimationEnd ─────────────────────────
@@ -488,15 +477,6 @@ export function KernArtworkDetail({
 
     return () => clearTimeout(timer);
   }, [animPhase, reducedMotion]);
-
-  // Center the active thumbnail only on initial mount so later smooth scrolls are never snapped
-  useEffect(() => {
-    if (hasCenteredInitialDockRef.current) return;
-    hasCenteredInitialDockRef.current = true;
-    scrollToActiveThumb(activeIndex, false);
-    const t = setTimeout(() => scrollToActiveThumb(activeIndex, false), 80);
-    return () => clearTimeout(t);
-  }, [activeIndex, scrollToActiveThumb]);
 
   // Wheel → next/prev (locked during transition)
   const handleWheel = useCallback(
@@ -955,125 +935,102 @@ export function KernArtworkDetail({
 
         </main>
 
-        {/* ─── 3. Bottom Interactive Carousel Dock ─── */}
-        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/70 bg-paper/95 backdrop-blur-sm pt-3 pb-4 select-none">
-          <div className="w-full">
-            {/* Prev / continuous index counter / Next row */}
-            <div className="max-w-[1600px] mx-auto px-6 sm:px-10 flex items-center justify-between pb-2 text-xs font-sans text-text-muted">
-              <button
-                type="button"
-                onClick={handlePrev}
-                disabled={isNavDisabled || totalCount <= 1}
-                aria-label="Previous artwork"
-                className={`transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-1 px-2 rounded-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                  isNavDisabled || totalCount <= 1
-                    ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-ink cursor-pointer"
-                }`}
-              >
-                <span aria-hidden="true">←</span>
-                <span className="hidden sm:inline">Previous</span>
-              </button>
-
-              <span className="font-mono text-xs tabular-nums text-text-muted" aria-live="polite">
-                {dockItemNumber} / {totalFormatted}
-              </span>
-
-              <button
-                type="button"
-                onClick={handleNext}
-                disabled={isNavDisabled || totalCount <= 1}
-                aria-label="Next artwork"
-                className={`transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-1 px-2 rounded-xs focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                  isNavDisabled || totalCount <= 1
-                    ? "opacity-35 cursor-not-allowed text-text-muted"
-                    : "hover:text-ink cursor-pointer"
-                }`}
-              >
-                <span className="hidden sm:inline">Next</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-
-            {/* Horizontally scrollable artwork strip with soft edge fade */}
-            <div
-              ref={dockContainerRef}
-              role="tablist"
-              aria-label="Exhibition artwork carousel"
-              className="relative flex items-center gap-2 sm:gap-3 overflow-x-auto py-1 scrollbar-none [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]"
+        {/* ─── 3. Bottom Circular Exhibition Index Dock ─── */}
+        <footer className="w-full shrink-0 sticky bottom-0 z-30 border-t border-border/70 bg-paper/95 backdrop-blur-sm py-3 px-6 sm:px-10 select-none">
+          <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-4">
+            <button
+              type="button"
+              onClick={handlePrev}
+              disabled={isNavDisabled || totalCount <= 1}
+              aria-label="Previous artwork"
+              className={`shrink-0 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-2 px-2 rounded-xs text-xs font-sans text-text-muted focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                isNavDisabled || totalCount <= 1
+                  ? "opacity-35 cursor-not-allowed"
+                  : "hover:text-ink cursor-pointer"
+              }`}
             >
-              <div className="shrink-0 w-[calc(50vw-96px)]" aria-hidden="true" />
+              <span aria-hidden="true">←</span>
+              <span className="hidden sm:inline">Previous</span>
+            </button>
 
-              {allArtworks.map((artwork, idx) => {
-                const isSelected = artwork.id === dockActiveId;
-                const num = String(idx + 1).padStart(2, "0");
-                const thumbUrl = getStoragePublicUrl(artwork.public_image_path);
-                const thumbSources = getArtworkResponsiveImageSources(
-                  artwork.public_image_path,
-                  artwork.image_width ?? 1600,
-                  artwork.image_height ?? 1200,
-                );
-                const thumbFailed = failedImages[artwork.id];
+            {/* Circular centered index strip: artwork 1 is flanked by the last artwork on its left */}
+            <div
+              role="tablist"
+              aria-label="Exhibition artwork index"
+              className="flex items-center justify-center gap-1 sm:gap-2 min-w-0"
+            >
+              {dockWindow.map(({ index, offset }) => {
+                const artwork = allArtworks[index];
+                if (!artwork) return null;
+
+                const isSelected = offset === 0;
+                const num = String(index + 1).padStart(2, "0");
+                const distance = Math.abs(offset);
+                const visibilityClass =
+                  distance <= 2
+                    ? "flex"
+                    : distance === 3
+                    ? "hidden sm:flex"
+                    : "hidden lg:flex";
+                const distanceOpacityClass = isSelected
+                  ? "opacity-100"
+                  : distance === 1
+                  ? "opacity-75 hover:opacity-100"
+                  : distance === 2
+                  ? "opacity-55 hover:opacity-100"
+                  : "opacity-35 hover:opacity-100";
+                const itemTheme = getHarmoniousThemeForArtwork(artwork, dynamicThemes);
+
                 return (
                   <button
-                    key={artwork.id}
-                    ref={(el) => { itemRefs.current[idx] = el; }}
+                    key={`${artwork.id}-${offset}`}
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
                     disabled={isNavDisabled}
+                    title={artwork.title}
                     onClick={() => {
-                      if (isNavDisabled || artwork.id === currentArtwork.id) return;
-                      const dir = idx > activeIndex ? "forward" : "backward";
-                      triggerCardThrow(artwork, idx, dir);
+                      if (isNavDisabled || isSelected) return;
+                      triggerCardThrow(artwork, offset < 0 ? "backward" : "forward");
                     }}
                     aria-label={`Select № ${num}: ${artwork.title}`}
-                    className={`group shrink-0 relative flex items-center gap-3 px-3 py-2 rounded-xs transition-[background-color,border-color,color,opacity] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] border focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                      isNavDisabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                    } ${
-                      isSelected
-                        ? "bg-surface text-ink border-border-strong"
-                        : "bg-transparent text-ink-soft border-border/60 hover:border-border-strong hover:bg-surface/70"
+                    className={`group relative flex-col items-center justify-center gap-1.5 min-w-[36px] sm:min-w-[44px] px-2 py-2 rounded-xs transition-[color,opacity,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${visibilityClass} ${distanceOpacityClass} ${
+                      isNavDisabled ? "cursor-not-allowed" : isSelected ? "cursor-default" : "cursor-pointer hover:bg-surface-muted/60"
                     }`}
                   >
-                    <span className="w-8 h-8 rounded-2xs overflow-hidden shrink-0 border border-ink/10 bg-surface-muted inline-flex items-center justify-center">
-                      {thumbUrl && !thumbFailed ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={thumbSources.src ?? thumbUrl}
-                          srcSet={thumbSources.srcSet}
-                          sizes="32px"
-                          width={64}
-                          height={64}
-                          loading="lazy"
-                          fetchPriority="low"
-                          decoding="async"
-                          alt=""
-                          onError={() => handleImageError(artwork.id)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <span className="w-2 h-2 rounded-full bg-border-strong/50" />
-                      )}
-                    </span>
-                    <span className={`font-mono text-xs tabular-nums ${isSelected ? "text-ink font-medium" : "text-text-muted"}`}>
+                    <span
+                      className={`font-mono text-xs tabular-nums transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                        isSelected ? "text-ink font-semibold" : "text-text-muted group-hover:text-ink"
+                      }`}
+                    >
                       {num}
                     </span>
-                    <span className={`text-sm font-artwork-title max-w-[140px] truncate hidden md:inline-block ${isSelected ? "text-ink" : "text-ink-soft group-hover:text-ink"}`}>
-                      {artwork.title}
-                    </span>
-                    {isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0 h-[2px] bg-accent"
-                      />
-                    )}
+                    <span
+                      aria-hidden="true"
+                      className={`block rounded-full transition-[width,opacity,background-color] duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
+                        isSelected ? "w-5 h-[2px] bg-accent" : "w-3 h-[2px] opacity-65 group-hover:opacity-100"
+                      }`}
+                      style={isSelected ? undefined : { backgroundColor: itemTheme.dominantColor }}
+                    />
                   </button>
                 );
               })}
-
-              <div className="shrink-0 w-[calc(50vw-96px)]" aria-hidden="true" />
             </div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={isNavDisabled || totalCount <= 1}
+              aria-label="Next artwork"
+              className={`shrink-0 transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] inline-flex items-center gap-1.5 py-2 px-2 rounded-xs text-xs font-sans text-text-muted focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
+                isNavDisabled || totalCount <= 1
+                  ? "opacity-35 cursor-not-allowed"
+                  : "hover:text-ink cursor-pointer"
+              }`}
+            >
+              <span className="hidden sm:inline">Next</span>
+              <span aria-hidden="true">→</span>
+            </button>
           </div>
         </footer>
 
