@@ -853,7 +853,7 @@ export function KernArtworkDetail({
       <div
         data-lenis-prevent
         onWheel={handleWheel}
-        className="relative w-full min-h-screen lg:h-screen lg:max-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
+        className="relative w-full min-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto"
       >
         {/* ─── 1. Shared hamburger navigation ─── */}
         <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2 flex items-center justify-end">
@@ -864,242 +864,307 @@ export function KernArtworkDetail({
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
-        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-8 xl:gap-12 items-center lg:items-stretch overflow-x-clip">
-
-          {/* ── MOBILE: Title shown at top ── */}
-          <div className="lg:hidden w-full text-center">
-            <h1
-              className="font-artwork-title text-2xl sm:text-4xl text-ink font-normal tracking-tight leading-tight"
-              style={metaStyle}
-            >
-              {currentArtwork.title}
-            </h1>
-          </div>
-
-          {/* ══ LEFT COLUMN: Karyora Editorial Wordmark ══ */}
-          <div className="hidden lg:flex flex-col items-start justify-center pl-0">
-            <Link
-              href="/"
-              aria-label="Karyora home"
-              className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] hover:text-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs"
-            >
-              Karyora
-            </Link>
-          </div>
-
-          {/* ══ CENTER COLUMN: Triple-Card Stack with Physical Throw Motion ══ */}
-          <div className="flex items-center justify-center lg:py-6 relative z-10 overflow-visible">
-            <div className="relative group inline-flex items-center justify-center">
-
-              {/* ── LAYER 1 (Rear): Solid dominant palette card ── */}
-              <div
-                aria-hidden="true"
-                className="absolute pointer-events-none select-none rounded-xs will-change-transform"
-                style={{
-                  top: "6px",
-                  bottom: "-24px",
-                  left: "-22px",
-                  right: "-10px",
-                  zIndex: 0,
-                  transform: "rotate(6deg) scale(1.01)",
-                  backgroundColor: currentTheme.dominantColor,
-                  border: "1px solid rgba(0,0,0,0.08)",
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
-                  animation: getLayer1Animation(),
-                  transition: animPhase === "idle" ? "background-color 340ms cubic-bezier(0.4, 0, 0.2, 1)" : "none",
-                }}
-              />
-
-              {/* ── LAYER 2 (Middle): Tilted abstract card with complementary graphics ── */}
-              <div
-                aria-hidden="true"
-                className="absolute pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
-                style={{
-                  top: "0px",
-                  bottom: "-16px",
-                  left: "-12px",
-                  right: "-12px",
-                  zIndex: 1,
-                  transform: "rotate(-10deg) scale(1.02)",
-                  boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
-                  border: "1px solid rgba(0,0,0,0.10)",
-                  animation: getLayer2Animation(),
-                }}
-              >
-                <AbstractPlatePattern theme={currentTheme} itemNumber={itemNumber} />
+        <main className="flex-1 min-h-0 w-full flex fle<main className="w-full">
+          {/* ══ SECTION 1: ARTWORK HERO ══ */}
+          <section
+            id="artwork-hero"
+            aria-labelledby="artwork-hero-title"
+            className="relative min-h-[calc(100svh-82px)] w-full flex items-center px-6 sm:px-10 lg:px-14 py-12 sm:py-16 lg:py-20 overflow-x-clip"
+          >
+            <div className="mx-auto w-full max-w-7xl">
+              {/* Mobile title */}
+              <div className="lg:hidden mb-10 text-center">
+                <h1
+                  id="artwork-hero-title"
+                  className="font-artwork-title text-4xl sm:text-5xl text-ink font-normal tracking-tight leading-none"
+                  style={metaStyle}
+                >
+                  {currentArtwork.title}
+                </h1>
               </div>
 
-              {/* ── LAYER 3 (Front): Hero artwork card ── */}
-              <div
-                ref={frontCardRef}
-                onAnimationEnd={handleFrontCardAnimationEnd}
-                onClick={() => {
-                  if (!isNavDisabled) setIsLightboxOpen(true);
-                }}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (isNavDisabled) return;
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setIsLightboxOpen(true);
-                  }
-                }}
-                aria-label={`View full resolution: ${currentArtwork.title}`}
-                className={`
-                  relative bg-white border border-[#E0D9D0] rounded-xs
-                  p-3 sm:p-4 cursor-zoom-in will-change-transform
-                  shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)]
-                  group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)]
-                  group-hover:scale-[1.012]
-                  transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.78,0.22,1)]
-                `}
-                style={{
-                  zIndex: 2,
-                  animation: getLayer3Animation(),
-                }}
-              >
-                <div className="relative flex items-center justify-center">
-                  {imageUrl && !isImageFailed ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={currentArtwork.id}
-                      src={currentResponsiveSources.src ?? imageUrl}
-                      srcSet={currentResponsiveSources.srcSet}
-                      sizes={DETAIL_ARTWORK_IMAGE_SIZES}
-                      width={currentArtwork.image_width ?? 1600}
-                      height={currentArtwork.image_height ?? 1200}
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      alt={currentArtwork.alt_text || currentArtwork.title}
-                      crossOrigin="anonymous"
-                      onLoad={(e) => {
-                        const slugKey = currentArtwork.slug?.toLowerCase().trim();
-                        const hasPersistedOrCurated = currentArtwork.palette_metadata || (slugKey && CATALOG_THEMES[slugKey]);
-                        if (!hasPersistedOrCurated && !dynamicThemes[currentArtwork.id]) {
-                          const extracted = extractPaletteFromImage(e.currentTarget);
-                          if (extracted) {
-                            setDynamicThemes((prev) => ({ ...prev, [currentArtwork.id]: extracted }));
-                          }
+              <div className="grid lg:grid-cols-[minmax(180px,0.7fr)_minmax(420px,1.2fr)_minmax(180px,0.7fr)] items-center gap-8 xl:gap-14">
+                {/* Wordmark anchors the exhibition stage without competing with the artwork. */}
+                <div className="hidden lg:flex items-center">
+                  <Link
+                    href="/"
+                    aria-label="Karyora home"
+                    className="font-brand text-5xl xl:text-7xl text-ink font-normal tracking-tight leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] hover:text-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs"
+                  >
+                    Karyora
+                  </Link>
+                </div>
+
+                {/* Center artwork stack */}
+                <div className="flex items-center justify-center relative z-10 overflow-visible">
+                  <div className="relative group inline-flex items-center justify-center">
+                    {/* Rear palette card */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute pointer-events-none select-none rounded-xs will-change-transform"
+                      style={{
+                        top: "6px",
+                        bottom: "-24px",
+                        left: "-22px",
+                        right: "-10px",
+                        zIndex: 0,
+                        transform: "rotate(6deg) scale(1.01)",
+                        backgroundColor: currentTheme.dominantColor,
+                        border: "1px solid rgba(0,0,0,0.08)",
+                        boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
+                        animation: getLayer1Animation(),
+                        transition: animPhase === "idle" ? "background-color 340ms cubic-bezier(0.4, 0, 0.2, 1)" : "none",
+                      }}
+                    />
+
+                    {/* Middle abstract card */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
+                      style={{
+                        top: "0px",
+                        bottom: "-16px",
+                        left: "-12px",
+                        right: "-12px",
+                        zIndex: 1,
+                        transform: "rotate(-10deg) scale(1.02)",
+                        boxShadow: "0 6px 24px rgba(0,0,0,0.12)",
+                        border: "1px solid rgba(0,0,0,0.10)",
+                        animation: getLayer2Animation(),
+                      }}
+                    >
+                      <AbstractPlatePattern theme={currentTheme} itemNumber={itemNumber} />
+                    </div>
+
+                    {/* Front artwork */}
+                    <div
+                      ref={frontCardRef}
+                      onAnimationEnd={handleFrontCardAnimationEnd}
+                      onClick={() => {
+                        if (!isNavDisabled) setIsLightboxOpen(true);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (isNavDisabled) return;
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setIsLightboxOpen(true);
                         }
                       }}
-                      onError={() => handleImageError(currentArtwork.id)}
-                      className="block max-h-[42vh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-[min(320px,76vw)] sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] w-auto h-auto object-contain select-none"
-                    />
-                  ) : (
-                    <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
-                      <div className="w-12 h-12 rounded-full border border-accent/40 bg-accent-soft/30 flex items-center justify-center mb-3 text-accent font-sans text-lg font-semibold">
-                        {itemNumber}
+                      aria-label={`View full resolution: ${currentArtwork.title}`}
+                      className="relative bg-white border border-[#E0D9D0] rounded-xs p-3 sm:p-4 cursor-zoom-in will-change-transform shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)] group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)] group-hover:scale-[1.012] transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.78,0.22,1)]"
+                      style={{ zIndex: 2, animation: getLayer3Animation() }}
+                    >
+                      <div className="relative flex items-center justify-center">
+                        {imageUrl && !isImageFailed ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={currentArtwork.id}
+                            src={currentResponsiveSources.src ?? imageUrl}
+                            srcSet={currentResponsiveSources.srcSet}
+                            sizes={DETAIL_ARTWORK_IMAGE_SIZES}
+                            width={currentArtwork.image_width ?? 1600}
+                            height={currentArtwork.image_height ?? 1200}
+                            loading="eager"
+                            fetchPriority="high"
+                            decoding="async"
+                            alt={currentArtwork.alt_text || currentArtwork.title}
+                            crossOrigin="anonymous"
+                            onLoad={(e) => {
+                              const slugKey = currentArtwork.slug?.toLowerCase().trim();
+                              const hasPersistedOrCurated = currentArtwork.palette_metadata || (slugKey && CATALOG_THEMES[slugKey]);
+                              if (!hasPersistedOrCurated && !dynamicThemes[currentArtwork.id]) {
+                                const extracted = extractPaletteFromImage(e.currentTarget);
+                                if (extracted) {
+                                  setDynamicThemes((prev) => ({ ...prev, [currentArtwork.id]: extracted }));
+                                }
+                              }
+                            }}
+                            onError={() => handleImageError(currentArtwork.id)}
+                            className="block max-h-[52vh] sm:max-h-[58vh] lg:max-h-[66vh] xl:max-h-[70vh] max-w-[min(360px,82vw)] sm:max-w-[min(480px,66vw)] lg:max-w-[min(600px,40vw)] xl:max-w-[min(720px,46vw)] w-auto h-auto object-contain select-none"
+                          />
+                        ) : (
+                          <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
+                            <div className="w-12 h-12 rounded-full border border-accent/40 bg-accent-soft/30 flex items-center justify-center mb-3 text-accent font-sans text-lg font-semibold">
+                              {itemNumber}
+                            </div>
+                            <span className="font-artwork-title text-lg text-ink font-normal max-w-[200px]">
+                              {currentArtwork.title}
+                            </span>
+                          </div>
+                        )}
+
+                        <div className="absolute top-2 left-2 px-2 py-0.5 bg-paper/95 backdrop-blur-xs text-[10px] font-mono text-ink tracking-wider border border-border/80 rounded-2xs font-semibold shadow-2xs pointer-events-none">
+                          № {itemNumber}
+                        </div>
+
+                        <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-ink/80 text-white backdrop-blur-xs text-[10px] font-mono tracking-wider rounded-2xs opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none flex items-center gap-1.5 shadow-sm">
+                          <span>Zoom</span>
+                          <span aria-hidden="true">⤢</span>
+                        </div>
                       </div>
-                      <span className="font-artwork-title text-lg text-ink font-normal max-w-[200px]">
-                        {currentArtwork.title}
-                      </span>
                     </div>
-                  )}
-
-                  {/* Index badge */}
-                  <div className="absolute top-2 left-2 px-2 py-0.5 bg-paper/95 backdrop-blur-xs text-[10px] font-mono text-ink tracking-wider border border-border/80 rounded-2xs font-semibold shadow-2xs pointer-events-none">
-                    № {itemNumber}
                   </div>
+                </div>
 
-                  {/* Zoom hint (hover only) */}
-                  <div className="absolute bottom-2 right-2 px-2.5 py-1 bg-ink/80 text-white backdrop-blur-xs text-[10px] font-mono tracking-wider rounded-2xs opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none flex items-center gap-1.5 shadow-sm">
-                    <span>Zoom</span>
-                    <span aria-hidden="true">⤢</span>
-                  </div>
+                {/* Intentional negative space keeps the artwork as the only hero. */}
+                <div className="hidden lg:block" aria-hidden="true" />
+              </div>
+
+              <div className="mt-10 hidden lg:flex justify-center">
+                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-text-muted">
+                  No. {itemNumber} <span className="mx-2 text-border-strong">·</span> {totalFormatted} works
+                </p>
+              </div>
+            </div>
+          </section>
+
+          {/* ══ SECTION 2: ARTWORK INFORMATION ══ */}
+          <section
+            id="artwork-information"
+            aria-labelledby="artwork-information-title"
+            className="w-full border-t border-border/80 bg-surface px-6 sm:px-10 lg:px-14 py-20 sm:py-24 lg:py-32"
+          >
+            <div className="mx-auto max-w-6xl grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-20 items-start">
+              <div style={metaStyle}>
+                <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-text-muted mb-5">
+                  Artwork detail · № {itemNumber}
+                </p>
+                <h2
+                  id="artwork-information-title"
+                  className="font-artwork-title text-5xl sm:text-6xl lg:text-7xl xl:text-8xl font-normal leading-[0.88] tracking-tight text-ink"
+                >
+                  {currentArtwork.title}
+                </h2>
+                <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
+                  <span>{publishedYear}</span>
+                  <span>{currentArtwork.category.replace(/-/g, " ")}</span>
+                  <span>{currentArtwork.medium.replace(/-/g, " ")}</span>
                 </div>
               </div>
 
-            </div>
-          </div>
+              <div className="lg:pt-8" style={metaStyle}>
+                {currentArtwork.description ? (
+                  <p className="max-w-xl font-handwritten text-2xl sm:text-3xl lg:text-4xl font-medium text-ink-soft leading-[1.08]">
+                    {currentArtwork.description}
+                  </p>
+                ) : (
+                  <p className="max-w-xl font-serif text-lg text-text-muted leading-relaxed">
+                    A work from the Karyora collection.
+                  </p>
+                )}
 
-          {/* ══ RIGHT COLUMN: Artwork Metadata & Actions ══ */}
-          <div className="hidden lg:flex flex-col items-end justify-center pr-0 gap-4">
-            <div
-              className="flex flex-col items-end gap-3 text-right"
-              style={metaStyle}
-            >
-              {/* Artwork title */}
-              <h1 className="font-artwork-title text-3xl xl:text-4xl text-ink font-normal leading-tight tracking-tight">
-                {currentArtwork.title}
-              </h1>
-
-              {/* Index counter */}
-              <p className="text-[11px] font-mono text-text-muted tracking-[0.18em] uppercase">
-                <span className="text-accent font-semibold">No. {itemNumber}</span>
-                <span className="text-border-strong mx-1.5">·</span>
-                <span>{totalFormatted}</span>
-              </p>
-
-              {/* Year · Category · Medium */}
-              <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-text-muted leading-relaxed">
-                {publishedYear}
-                {" · "}
-                <span className="text-ink-soft">
-                  {currentArtwork.category.replace(/-/g, " ")}
-                </span>
-                {" · "}
-                {currentArtwork.medium.replace(/-/g, " ")}
-              </p>
-
-              {/* Description */}
-              {currentArtwork.description ? (
-                <p className="font-handwritten text-lg xl:text-xl font-medium text-ink-soft leading-snug line-clamp-4 max-w-[260px] xl:max-w-[300px]">
-                  {currentArtwork.description}
-                </p>
-              ) : null}
-
-              {/* Commission CTA */}
-              <Link
-                href={`/commission?ref=${encodeURIComponent(currentArtwork.slug)}`}
-                className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] font-semibold text-accent hover:text-accent-hover transition-colors group/link"
-              >
-                <span>Commission Similar</span>
-                <span aria-hidden="true" className="transition-transform group-hover/link:translate-x-1">→</span>
-              </Link>
-            </div>
-          </div>
-
-          {/* ── MOBILE: Metadata shown below the card ── */}
-          <div className="lg:hidden w-full text-center relative z-10">
-            <div
-              className="flex flex-col items-center gap-2.5"
-              style={metaStyle}
-            >
-              <p className="text-[10px] font-mono uppercase tracking-wider text-text-muted">
-                <span className="text-accent font-semibold">No. {itemNumber} of {totalFormatted}</span>
-                {" · "}
-                <span>{currentArtwork.category.replace(/-/g, " ")}</span>
-              </p>
-              {currentArtwork.description && (
-                <p className="font-handwritten text-base sm:text-lg font-medium text-ink-soft leading-snug line-clamp-2 max-w-xs px-2">
-                  {currentArtwork.description}
-                </p>
-              )}
-              <div className="flex items-center gap-5 pt-1">
-                <Link
-                  href={`/commission?ref=${encodeURIComponent(currentArtwork.slug)}`}
-                  className="text-xs uppercase tracking-wider font-semibold text-accent border-b border-accent/40 pb-0.5"
-                >
-                  Inquire →
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!isNavDisabled) setIsLightboxOpen(true);
-                  }}
-                  className="text-xs font-mono uppercase text-text-muted"
-                >
-                  Zoom ⤢
-                </button>
+                <div className="mt-10 flex flex-wrap items-center gap-6">
+                  <Link
+                    href={`/commission?ref=${encodeURIComponent(currentArtwork.slug)}`}
+                    className="inline-flex items-center gap-2 border-b border-accent pb-1.5 text-[11px] uppercase tracking-[0.2em] font-semibold text-accent hover:text-accent-hover transition-colors"
+                  >
+                    Commission similar <span aria-hidden="true">→</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isNavDisabled) setIsLightboxOpen(true);
+                    }}
+                    className="text-[11px] uppercase tracking-[0.2em] font-semibold text-text-muted hover:text-ink transition-colors"
+                  >
+                    View full resolution ↗
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+          </section>
 
-        </main>
 
-        {/* ─── 3. Bottom Organic Pigment & Atelier Scale Dock ─── */}
+          {/* ══ SECTION 3: CONTINUE EXPLORING ══ */}
+          <section
+            id="artwork-explore"
+            aria-labelledby="artwork-explore-title"
+            className="w-full border-t border-border/80 bg-surface px-6 sm:px-10 lg:px-14 py-20 sm:py-24 lg:py-32"
+          >
+            <div className="mx-auto max-w-6xl">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-10 sm:mb-14">
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-text-muted">
+                    Continue through the collection
+                  </p>
+                  <h2
+                    id="artwork-explore-title"
+                    className="mt-3 font-artwork-title text-4xl sm:text-5xl lg:text-6xl font-normal leading-none text-ink"
+                  >
+                    More works
+                  </h2>
+                </div>
+                <Link
+                  href="/gallery"
+                  className="inline-flex items-center gap-2 self-start sm:self-auto text-[11px] uppercase tracking-[0.2em] font-semibold text-accent hover:text-accent-hover transition-colors"
+                >
+                  View the gallery <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 lg:gap-7">
+                {allArtworks
+                  .filter((artwork) => artwork.id !== currentArtwork.id)
+                  .slice(0, 3)
+                  .map((artwork, index) => {
+                    const relatedImage = getArtworkResponsiveImageSources(
+                      artwork.public_image_path,
+                      artwork.image_width ?? 1600,
+                      artwork.image_height ?? 1200,
+                    );
+                    return (
+                      <Link
+                        key={artwork.id}
+                        href={`/artworks/${artwork.slug}`}
+                        className="group block focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-surface"
+                      >
+                        <article>
+                          <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted border border-border">
+                            {relatedImage.src ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={relatedImage.src}
+                                srcSet={relatedImage.srcSet}
+                                sizes="(max-width: 639px) 100vw, (max-width: 1023px) 33vw, 30vw"
+                                width={artwork.image_width ?? 1600}
+                                height={artwork.image_height ?? 1200}
+                                loading="lazy"
+                                decoding="async"
+                                alt={artwork.alt_text || artwork.title}
+                                className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:scale-[1.025]"
+                              />
+                            ) : (
+                              <div className="flex h-full items-center justify-center font-artwork-title text-2xl text-text-muted">
+                                {artwork.title}
+                              </div>
+                            )}
+                            <span className="absolute left-3 top-3 bg-paper/95 px-2 py-1 font-mono text-[9px] tracking-[0.16em] text-ink">
+                              № {String(allArtworks.findIndex((item) => item.id === artwork.id) + 1).padStart(2, "0")}
+                            </span>
+                          </div>
+                          <div className="flex items-start justify-between gap-4 pt-4">
+                            <div>
+                              <h3 className="font-artwork-title text-2xl sm:text-3xl leading-none text-ink">
+                                {artwork.title}
+                              </h3>
+                              <p className="mt-2 font-mono text-[9px] uppercase tracking-[0.16em] text-text-muted">
+                                {artwork.category.replace(/-/g, " ")} · {artwork.medium.replace(/-/g, " ")}
+                              </p>
+                            </div>
+                            <span className="pt-1 text-text-muted transition-transform duration-300 group-hover:translate-x-1 group-hover:text-accent" aria-hidden="true">
+                              →
+                            </span>
+                          </div>
+                        </article>
+                      </Link>
+                    );
+                  })}
+              </div>
+            </div>
+          </section>
+telier Scale Dock ─── */}
         <footer
           className="relative w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-sm select-none overflow-hidden"
           style={{
