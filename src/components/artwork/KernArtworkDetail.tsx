@@ -864,7 +864,7 @@ export function KernArtworkDetail({
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
-        <main className="flex-1 min-h-0 w-full flex fle<main className="w-full">
+        <main className="w-full">
           {/* ══ SECTION 1: ARTWORK HERO ══ */}
           <section
             id="artwork-hero"
@@ -1164,7 +1164,9 @@ export function KernArtworkDetail({
               </div>
             </div>
           </section>
-telier Scale Dock ─── */}
+        </main>
+
+        {/* ─── 3. Atelier Scale Dock ─── */}
         <footer
           className="relative w-full shrink-0 sticky bottom-0 z-30 border-t border-border/80 bg-paper/95 backdrop-blur-sm select-none overflow-hidden"
           style={{
