@@ -948,7 +948,7 @@ export function KernArtworkDetail({
       <div
         data-lenis-prevent
         onWheel={handleWheel}
-        className="relative w-full min-h-[100svh] lg:h-[100svh] lg:max-h-[100svh] flex flex-col bg-paper text-ink select-none overflow-x-hidden lg:overflow-hidden"
+        className="relative w-full min-h-[100svh] lg:h-[100svh] lg:max-h-[100svh] flex flex-col bg-paper text-ink select-none overflow-x-clip lg:overflow-hidden"
       >
         {/* ─── 1. Shared hamburger navigation ─── */}
         <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2 flex items-center justify-end">
