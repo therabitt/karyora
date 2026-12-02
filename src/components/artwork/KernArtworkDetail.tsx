@@ -855,12 +855,31 @@ export function KernArtworkDetail({
         onWheel={handleWheel}
         className="relative w-full min-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto"
       >
-        {/* ─── 1. Shared hamburger navigation ─── */}
-        <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2 flex items-center justify-end">
-          <PublicNavigationMenu
-            commissionHref={"/commission?ref=" + encodeURIComponent(currentArtwork.slug)}
-            buttonClassName="text-ink hover:text-accent"
-          />
+        {/* ─── 1. Shared public navigation ─── */}
+        <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2">
+          <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
+            <Link
+              href="/"
+              aria-label="Karyora home"
+              className="font-brand text-3xl sm:text-4xl text-ink font-normal tracking-tight leading-none transition-colors duration-200 hover:text-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-paper rounded-2xs"
+            >
+              Karyora
+            </Link>
+
+            <nav aria-label="Primary navigation" className="hidden lg:flex items-center gap-8 xl:gap-10">
+              <Link href="/" className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-accent transition-colors">Home</Link>
+              <Link href="/gallery" aria-current="page" className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent hover:text-accent-hover transition-colors">Gallery</Link>
+              <Link href={"/commission?ref=" + encodeURIComponent(currentArtwork.slug)} className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-accent transition-colors">Commissions</Link>
+              <Link href="/contact" className="font-mono text-[10px] uppercase tracking-[0.2em] text-text-muted hover:text-accent transition-colors">Contact</Link>
+            </nav>
+
+            <div className="lg:hidden">
+              <PublicNavigationMenu
+                commissionHref={"/commission?ref=" + encodeURIComponent(currentArtwork.slug)}
+                buttonClassName="text-ink hover:text-accent"
+              />
+            </div>
+          </div>
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
