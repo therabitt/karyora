@@ -631,15 +631,21 @@ export function KernArtworkDetail({
     return () => clearTimeout(timer);
   }, [animPhase, reducedMotion]);
 
-  // Wheel → next/prev (locked during transition)
-  const handleWheel = useCallback(
+  // Scroll navigation is intentionally scoped to the artwork stage.
+  // The rest of the detail page keeps normal document scrolling so Sections 2 and 3
+  // remain reachable without fighting the artwork navigator.
+  const handleArtworkWheel = useCallback(
     (e: React.WheelEvent) => {
       if (isLightboxOpen || isNavDisabled || wheelCooldownRef.current) return;
       if (Math.abs(e.deltaY) > 25 || Math.abs(e.deltaX) > 25) {
+        e.preventDefault();
+        e.stopPropagation();
         if (e.deltaY > 0 || e.deltaX > 0) handleNext();
         else handlePrev();
         wheelCooldownRef.current = true;
-        setTimeout(() => { wheelCooldownRef.current = false; }, 850);
+        window.setTimeout(() => {
+          wheelCooldownRef.current = false;
+        }, 850);
       }
     },
     [handleNext, handlePrev, isLightboxOpen, isNavDisabled]
@@ -852,7 +858,6 @@ export function KernArtworkDetail({
       {/* Main Exhibition Shell with horizontal overflow clipped to protect mobile/desktop */}
       <div
         data-lenis-prevent
-        onWheel={handleWheel}
         className="relative w-full min-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto"
       >
         {/* ─── 1. Shared public navigation ─── */}
@@ -915,8 +920,12 @@ export function KernArtworkDetail({
                 </div>
 
                 {/* Center artwork stack */}
-                <div className="flex items-center justify-center relative z-10 overflow-visible">
-                  <div className="relative group inline-flex items-center justify-center">
+                <div
+                  className="flex items-center justify-center relative z-10 overflow-visible"
+                  onWheel={handleArtworkWheel}
+                  aria-label="Artwork scroll navigation"
+                >
+                  <div className="relative group inline-flex items-center justify-center overscroll-contain">
                     {/* Rear palette card */}
                     <div
                       aria-hidden="true"
@@ -955,6 +964,21 @@ export function KernArtworkDetail({
                       <AbstractPlatePattern theme={currentTheme} itemNumber={itemNumber} />
                     </div>
 
+                    {/* Scroll navigation hint */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-14 top-1/2 hidden -translate-y-1/2 flex-col items-center gap-2 text-text-muted/70 lg:flex"
+                    >
+                      <span className="font-mono text-[8px] uppercase tracking-[0.18em] [writing-mode:vertical-rl] rotate-180">
+                        Scroll
+                      </span>
+                      <span className="h-10 w-px bg-border-strong/70" />
+                      <span className="font-mono text-[9px] tabular-nums">
+                        {itemNumber}
+                      </span>
+                    </div>
+
+                    {/* Zoom hint */}
                     {/* Front artwork */}
                     <div
                       ref={frontCardRef}
