@@ -22,7 +22,7 @@ interface KernArtworkDetailProps {
   allArtworks: PublicArtwork[];
 }
 
-const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(560px, 38vw), (min-width: 1024px) min(480px, 34vw), (min-width: 640px) min(400px, 54vw), min(320px, 76vw)";
+const DETAIL_ARTWORK_IMAGE_SIZES = "(min-width: 1280px) min(560px, 38vw), (min-width: 1024px) min(480px, 34vw), min(900px, 92vw)";
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -948,7 +948,7 @@ export function KernArtworkDetail({
       <div
         data-lenis-prevent
         onWheel={handleWheel}
-        className="relative w-full min-h-[100svh] lg:h-[100svh] lg:max-h-[100svh] flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
+        className="relative w-full min-h-[100svh] lg:h-[100svh] lg:max-h-[100svh] flex flex-col bg-paper text-ink select-none overflow-x-hidden lg:overflow-hidden"
       >
         {/* ─── 1. Shared hamburger navigation ─── */}
         <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2 flex items-center justify-end">
@@ -995,12 +995,12 @@ export function KernArtworkDetail({
 
           {/* ══ CENTER COLUMN: Triple-Card Stack with Physical Throw Motion ══ */}
           <div className="relative z-10 flex w-full max-w-[900px] items-center justify-center overflow-visible lg:py-6">
-            <div className="relative group flex w-full items-center justify-center sm:inline-flex sm:w-auto">
+            <div className="relative group flex w-full items-center justify-center lg:inline-flex lg:w-auto">
 
               {/* ── LAYER 1 (Rear): Solid dominant palette card ── */}
               <div
                 aria-hidden="true"
-                className="absolute hidden sm:block pointer-events-none select-none rounded-xs will-change-transform"
+                className="absolute hidden lg:block pointer-events-none select-none rounded-xs will-change-transform"
                 style={{
                   top: "6px",
                   bottom: "-24px",
@@ -1019,7 +1019,7 @@ export function KernArtworkDetail({
               {/* ── LAYER 2 (Middle): Tilted abstract card with complementary graphics ── */}
               <div
                 aria-hidden="true"
-                className="absolute hidden sm:block pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
+                className="absolute hidden lg:block pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
                 style={{
                   top: "0px",
                   bottom: "-16px",
@@ -1091,7 +1091,7 @@ export function KernArtworkDetail({
                         }
                       }}
                       onError={() => handleImageError(currentArtwork.id)}
-                      className="block w-full h-auto max-h-[42svh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-full sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] object-contain select-none"
+                      className="block w-full h-auto max-h-[42svh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-full lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] object-contain select-none"
                     />
                   ) : (
                     <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
@@ -1216,7 +1216,7 @@ export function KernArtworkDetail({
           }}
         >
           {/* Centered preview caption & vertical needle locked to exact 50% horizontal center */}
-          <div className="pointer-events-none relative hidden flex-col items-center justify-center pt-2.5 pb-1 sm:flex">
+          <div className="pointer-events-none relative hidden flex-col items-center justify-center pt-2.5 pb-1 lg:flex">
             <span
               aria-live="polite"
               className={`max-w-[70vw] truncate font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
@@ -1234,7 +1234,7 @@ export function KernArtworkDetail({
             role="tablist"
             aria-label="Exhibition artwork pigment index"
             onMouseLeave={() => setHoveredDockItem(null)}
-            className="hidden sm:block [--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
+            className="hidden lg:block [--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
           >
             {/* Subtle atelier ruler baseline & minor graduation ticks */}
             <div
@@ -1361,7 +1361,7 @@ export function KernArtworkDetail({
 
           {/* A thumb-sized, horizontally scrollable dock for touch screens. */}
           <div
-            className="sm:hidden px-3 pt-1 pb-2"
+            className="lg:hidden px-3 pt-1 pb-2"
             style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
           >
             <div className="flex items-center justify-between gap-2 pb-1">
