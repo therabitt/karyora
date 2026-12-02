@@ -1216,7 +1216,7 @@ export function KernArtworkDetail({
           }}
         >
           {/* Centered preview caption & vertical needle locked to exact 50% horizontal center */}
-          <div className="pointer-events-none relative flex flex-col items-center justify-center pt-2.5 pb-1">
+          <div className="pointer-events-none relative hidden flex-col items-center justify-center pt-2.5 pb-1 sm:flex">
             <span
               aria-live="polite"
               className={`max-w-[70vw] truncate font-mono text-[10px] sm:text-[11px] tabular-nums leading-none transition-colors duration-[260ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
@@ -1439,7 +1439,7 @@ export function KernArtworkDetail({
                         : "border-border bg-surface/90 text-text-muted hover:border-border-strong"
                     }`}
                   >
-                    <span className="h-8 w-8 overflow-hidden rounded-[2px] border border-black/10 bg-surface-muted">
+                    <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-[2px] border border-black/10 bg-surface-muted">
                       {thumbUrl && !thumbFailed ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
