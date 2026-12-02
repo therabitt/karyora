@@ -14,6 +14,7 @@ import { getArtworkResponsiveImageSources } from "@/lib/storage/artwork-image-va
 import type { PublicArtwork } from "@/lib/data/artworks";
 import { PublicNavigationMenu } from "@/components/layout/PublicNavigationMenu";
 import { getArtworkWindow } from "@/lib/gallery/artwork-layout";
+import { getSwipeDirection } from "@/lib/gallery/artwork-interaction";
 import { BRUSH_STROKE_SHAPES } from "@/lib/gallery/brush-strokes";
 
 interface KernArtworkDetailProps {
@@ -400,8 +401,11 @@ export function KernArtworkDetail({
   const pendingArtworkRef = useRef<PublicArtwork | null>(null);
   const frontCardRef = useRef<HTMLDivElement>(null);
   const dockItemsRef = useRef(new Map<string, HTMLButtonElement>());
+  const mobileDockContainerRef = useRef<HTMLElement>(null);
   const previousDockRectsRef = useRef<Map<string, { left: number; offset: number }> | null>(null);
   const wheelCooldownRef = useRef(false);
+  const swipeStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const suppressSwipeClickRef = useRef(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -421,6 +425,29 @@ export function KernArtworkDetail({
     () => getArtworkWindow(totalCount, dockActiveIndex, 15),
     [totalCount, dockActiveIndex]
   );
+
+  // Keep the selected thumbnail visible and centered in the touch dock.
+  useEffect(() => {
+    const container = mobileDockContainerRef.current;
+    if (!container || container.clientWidth === 0) return;
+
+    const activeItem = container.querySelector<HTMLButtonElement>(
+      `[data-mobile-dock-index="${activeIndex}"]`
+    );
+    if (!activeItem) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const itemRect = activeItem.getBoundingClientRect();
+    const offset =
+      itemRect.left +
+      itemRect.width / 2 -
+      (containerRect.left + containerRect.width / 2);
+
+    container.scrollTo({
+      left: container.scrollLeft + offset,
+      behavior: reducedMotion ? "auto" : "smooth",
+    });
+  }, [activeIndex, reducedMotion]);
 
   const imageUrl = getStoragePublicUrl(currentArtwork.public_image_path);
   const isImageFailed = failedImages[currentArtwork.id];
@@ -645,6 +672,74 @@ export function KernArtworkDetail({
     [handleNext, handlePrev, isLightboxOpen, isNavDisabled]
   );
 
+  // Horizontal touch swipes change artwork; vertical gestures remain native page scrolling.
+  const handleArtworkPointerDown = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      suppressSwipeClickRef.current = false;
+      swipeStartRef.current = null;
+
+      if (
+        event.pointerType !== "touch" ||
+        isLightboxOpen ||
+        isNavDisabled ||
+        totalCount <= 1
+      ) {
+        return;
+      }
+
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("a, button, input, textarea, select, [data-artwork-swipe-ignore]")
+      ) {
+        return;
+      }
+
+      swipeStartRef.current = {
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+      };
+    },
+    [isLightboxOpen, isNavDisabled, totalCount]
+  );
+
+  const handleArtworkPointerUp = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      const start = swipeStartRef.current;
+      swipeStartRef.current = null;
+
+      if (!start || start.pointerId !== event.pointerId) return;
+
+      const swipeDirection = getSwipeDirection(
+        start.x,
+        start.y,
+        event.clientX,
+        event.clientY,
+        52,
+        1.25
+      );
+      if (!swipeDirection) return;
+
+      // Prevent the artwork's click-to-zoom action from firing after a swipe.
+      event.preventDefault();
+      suppressSwipeClickRef.current = true;
+
+      if (swipeDirection === "next") handleNext();
+      else handlePrev();
+    },
+    [handleNext, handlePrev]
+  );
+
+  const handleArtworkPointerCancel = useCallback(
+    (event: React.PointerEvent<HTMLElement>) => {
+      if (swipeStartRef.current?.pointerId === event.pointerId) {
+        swipeStartRef.current = null;
+      }
+    },
+    []
+  );
+
   // Keyboard navigation (Arrow keys locked during transition)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -853,7 +948,7 @@ export function KernArtworkDetail({
       <div
         data-lenis-prevent
         onWheel={handleWheel}
-        className="relative w-full min-h-screen lg:h-screen lg:max-h-screen flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
+        className="relative w-full min-h-[100svh] lg:h-[100svh] lg:max-h-[100svh] flex flex-col bg-paper text-ink select-none overflow-x-hidden overflow-y-auto lg:overflow-hidden"
       >
         {/* ─── 1. Shared hamburger navigation ─── */}
         <header className="relative z-[101] w-full shrink-0 px-6 sm:px-10 lg:px-14 pt-5 sm:pt-7 pb-2 flex items-center justify-end">
@@ -864,10 +959,21 @@ export function KernArtworkDetail({
         </header>
 
         {/* ─── 2. Main Three-Column Exhibition Stage ─── */}
-        <main className="flex-1 min-h-0 w-full flex flex-col justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-6 sm:px-10 lg:px-14 py-6 lg:py-0 gap-5 lg:gap-8 xl:gap-12 items-center lg:items-stretch overflow-x-clip">
+        <main
+          onPointerDown={handleArtworkPointerDown}
+          onPointerUp={handleArtworkPointerUp}
+          onPointerCancel={handleArtworkPointerCancel}
+          onClickCapture={(event) => {
+            if (!suppressSwipeClickRef.current) return;
+            suppressSwipeClickRef.current = false;
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          className="flex-1 min-h-0 w-full flex flex-col justify-start lg:justify-center lg:grid lg:grid-cols-[1fr_auto_1fr] px-4 sm:px-10 lg:px-14 py-4 sm:py-6 lg:py-0 gap-0 lg:gap-8 xl:gap-12 items-center lg:items-stretch overflow-x-clip touch-pan-y"
+        >
 
           {/* ── MOBILE: Title shown at top ── */}
-          <div className="lg:hidden w-full text-center">
+          <div className="lg:hidden w-full shrink-0 px-1 text-center mb-4 sm:mb-6">
             <h1
               className="font-artwork-title text-2xl sm:text-4xl text-ink font-normal tracking-tight leading-tight"
               style={metaStyle}
@@ -888,13 +994,13 @@ export function KernArtworkDetail({
           </div>
 
           {/* ══ CENTER COLUMN: Triple-Card Stack with Physical Throw Motion ══ */}
-          <div className="flex items-center justify-center lg:py-6 relative z-10 overflow-visible">
-            <div className="relative group inline-flex items-center justify-center">
+          <div className="relative z-10 flex w-full max-w-[900px] items-center justify-center overflow-visible lg:py-6">
+            <div className="relative group flex w-full items-center justify-center sm:inline-flex sm:w-auto">
 
               {/* ── LAYER 1 (Rear): Solid dominant palette card ── */}
               <div
                 aria-hidden="true"
-                className="absolute pointer-events-none select-none rounded-xs will-change-transform"
+                className="absolute hidden sm:block pointer-events-none select-none rounded-xs will-change-transform"
                 style={{
                   top: "6px",
                   bottom: "-24px",
@@ -913,7 +1019,7 @@ export function KernArtworkDetail({
               {/* ── LAYER 2 (Middle): Tilted abstract card with complementary graphics ── */}
               <div
                 aria-hidden="true"
-                className="absolute pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
+                className="absolute hidden sm:block pointer-events-none select-none rounded-xs overflow-hidden will-change-transform"
                 style={{
                   top: "0px",
                   bottom: "-16px",
@@ -947,11 +1053,11 @@ export function KernArtworkDetail({
                 }}
                 aria-label={`View full resolution: ${currentArtwork.title}`}
                 className={`
-                  relative bg-white border border-[#E0D9D0] rounded-xs
-                  p-3 sm:p-4 cursor-zoom-in will-change-transform
-                  shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)]
-                  group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)]
-                  group-hover:scale-[1.012]
+                  relative w-full min-w-0 max-w-[900px] sm:w-auto bg-white border border-[#E0D9D0] rounded-xs
+                  p-2.5 sm:p-4 cursor-zoom-in will-change-transform
+                  shadow-[0_12px_30px_rgba(0,0,0,0.12)] sm:shadow-[0_24px_50px_rgba(0,0,0,0.18),0_8px_20px_rgba(0,0,0,0.09)]
+                  sm:group-hover:shadow-[0_32px_60px_rgba(0,0,0,0.24),0_10px_24px_rgba(0,0,0,0.11)]
+                  sm:group-hover:scale-[1.012]
                   transition-[box-shadow,transform] duration-300 ease-[cubic-bezier(0.2,0.78,0.22,1)]
                 `}
                 style={{
@@ -985,7 +1091,7 @@ export function KernArtworkDetail({
                         }
                       }}
                       onError={() => handleImageError(currentArtwork.id)}
-                      className="block max-h-[42vh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-[min(320px,76vw)] sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] w-auto h-auto object-contain select-none"
+                      className="block w-full h-auto max-h-[42svh] sm:max-h-[46vh] lg:max-h-[48vh] xl:max-h-[52vh] max-w-full sm:max-w-[min(400px,54vw)] lg:max-w-[min(480px,34vw)] xl:max-w-[min(560px,38vw)] object-contain select-none"
                     />
                   ) : (
                     <div className="w-[260px] h-[360px] bg-gradient-to-b from-surface-muted via-paper to-sand/30 flex flex-col items-center justify-center p-6 text-center select-none">
@@ -1062,25 +1168,26 @@ export function KernArtworkDetail({
           </div>
 
           {/* ── MOBILE: Metadata shown below the card ── */}
-          <div className="lg:hidden w-full text-center relative z-10">
+          <div className="lg:hidden relative z-10 mt-4 sm:mt-6 w-full max-w-[900px] mx-auto border-t border-border/70 pt-4 sm:pt-5 text-center">
             <div
-              className="flex flex-col items-center gap-2.5"
+              className="flex w-full flex-col items-center gap-2.5"
               style={metaStyle}
             >
-              <p className="text-[10px] font-mono uppercase tracking-wider text-text-muted">
+              <p className="flex flex-wrap justify-center gap-x-2 gap-y-1 text-[10px] font-mono uppercase tracking-wider text-text-muted">
                 <span className="text-accent font-semibold">No. {itemNumber} of {totalFormatted}</span>
-                {" · "}
+                <span>{publishedYear}</span>
                 <span>{currentArtwork.category.replace(/-/g, " ")}</span>
+                <span>{currentArtwork.medium.replace(/-/g, " ")}</span>
               </p>
               {currentArtwork.description && (
-                <p className="font-handwritten text-base sm:text-lg font-medium text-ink-soft leading-snug line-clamp-2 max-w-xs px-2">
+                <p className="font-handwritten text-base sm:text-lg font-medium text-ink-soft leading-relaxed max-w-3xl px-3 sm:px-6">
                   {currentArtwork.description}
                 </p>
               )}
               <div className="flex items-center gap-5 pt-1">
                 <Link
                   href={`/commission?ref=${encodeURIComponent(currentArtwork.slug)}`}
-                  className="text-xs uppercase tracking-wider font-semibold text-accent border-b border-accent/40 pb-0.5"
+                  className="inline-flex min-h-11 items-center px-3 text-xs uppercase tracking-wider font-semibold text-accent border-b border-accent/40 touch-manipulation"
                 >
                   Inquire →
                 </Link>
@@ -1089,7 +1196,7 @@ export function KernArtworkDetail({
                   onClick={() => {
                     if (!isNavDisabled) setIsLightboxOpen(true);
                   }}
-                  className="text-xs font-mono uppercase text-text-muted"
+                  className="inline-flex min-h-11 items-center px-3 text-xs font-mono uppercase text-text-muted touch-manipulation"
                 >
                   Zoom ⤢
                 </button>
@@ -1127,7 +1234,7 @@ export function KernArtworkDetail({
             role="tablist"
             aria-label="Exhibition artwork pigment index"
             onMouseLeave={() => setHoveredDockItem(null)}
-            className="[--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
+            className="hidden sm:block [--dock-slot:72px] sm:[--dock-slot:88px] lg:[--dock-slot:102px] xl:[--dock-slot:112px] relative w-full h-[80px] sm:h-[88px] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_36px,black_calc(100%-36px),transparent)]"
           >
             {/* Subtle atelier ruler baseline & minor graduation ticks */}
             <div
@@ -1251,6 +1358,110 @@ export function KernArtworkDetail({
               );
             })}
           </nav>
+
+          {/* A thumb-sized, horizontally scrollable dock for touch screens. */}
+          <div
+            className="sm:hidden px-3 pt-1 pb-2"
+            style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+          >
+            <div className="flex items-center justify-between gap-2 pb-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={isNavDisabled || totalCount <= 1}
+                aria-label="Previous artwork"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xs text-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-35 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span aria-hidden="true">←</span>
+              </button>
+
+              <div
+                aria-live="polite"
+                className="flex min-w-0 flex-col items-center gap-0.5"
+              >
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-text-muted">
+                  № {itemNumber} / {totalFormatted} · Swipe to explore
+                </span>
+                <span className="max-w-[52vw] truncate font-artwork-title text-sm leading-tight text-ink">
+                  {currentArtwork.title}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={isNavDisabled || totalCount <= 1}
+                aria-label="Next artwork"
+                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xs text-lg text-text-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:opacity-35 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <nav
+              ref={mobileDockContainerRef}
+              role="tablist"
+              aria-label="Select an artwork"
+              className="flex items-center gap-2 overflow-x-auto overscroll-x-contain snap-x snap-mandatory py-1 scrollbar-none"
+            >
+              {allArtworks.map((artwork, index) => {
+                const isSelected = artwork.id === currentArtwork.id;
+                const num = String(index + 1).padStart(2, "0");
+                const thumbUrl = getStoragePublicUrl(artwork.public_image_path);
+                const thumbFailed = failedImages[artwork.id];
+
+                return (
+                  <button
+                    key={artwork.id}
+                    data-mobile-dock-index={index}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    aria-label={
+                      isSelected
+                        ? `Current artwork № ${num}: ${artwork.title}`
+                        : `Select artwork № ${num}: ${artwork.title}`
+                    }
+                    title={artwork.title}
+                    disabled={isNavDisabled}
+                    onClick={() => {
+                      if (isNavDisabled || isSelected) return;
+                      const forwardDistance = (index - activeIndex + totalCount) % totalCount;
+                      const backwardDistance = (activeIndex - index + totalCount) % totalCount;
+                      triggerCardThrow(
+                        artwork,
+                        forwardDistance <= backwardDistance ? "forward" : "backward"
+                      );
+                    }}
+                    className={`relative flex h-[54px] w-[54px] shrink-0 snap-center flex-col items-center justify-center gap-0.5 rounded-[4px] border p-1 transition-[background-color,border-color,opacity] duration-200 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed ${
+                      isSelected
+                        ? "border-ink bg-ink text-paper shadow-sm"
+                        : "border-border bg-surface/90 text-text-muted hover:border-border-strong"
+                    }`}
+                  >
+                    <span className="h-8 w-8 overflow-hidden rounded-[2px] border border-black/10 bg-surface-muted">
+                      {thumbUrl && !thumbFailed ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumbUrl}
+                          alt=""
+                          onError={() => handleImageError(artwork.id)}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-[9px]">
+                          {num}
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-mono text-[8px] leading-none tabular-nums">
+                      {num}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
         </footer>
 
         {/* ─── 4. Fullscreen Lightbox ─── */}
